@@ -1,0 +1,16 @@
+{
+  "name": "Tribunal de Paldea",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "author": "Futuro Poke",
+  "description": "Baralhos, mãos e tapete do tribunal (mecânica de cartas da campanha).",
+  "icon": "https://zlobinh.github.io/mapas-e-carros/tribunal/icones/icone.svg",
+  "background_url": "https://zlobinh.github.io/mapas-e-carros/tribunal/fundo.html",
+  "action": {
+    "title": "Tribunal",
+    "icon": "https://zlobinh.github.io/mapas-e-carros/tribunal/icones/icone.svg",
+    "popover": "https://zlobinh.github.io/mapas-e-carros/tribunal/painel.html",
+    "width": 380,
+    "height": 720
+  }
+}

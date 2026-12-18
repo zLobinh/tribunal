@@ -1,0 +1,187 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width" />
+<title>Tribunal</title>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=Lora:wght@500;700&family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #121a3d repeating-linear-gradient(-35deg, #121a3d 0 14px, #16245a 14px 28px); color: #f1dc9b; font: 500 14px Lora; }
+  h1 { margin: 0; padding: 10px 12px 6px; font: italic 800 22px 'Playfair Display'; color: #fff; text-shadow: 2px 2px 0 #7a1a08; background: linear-gradient(#ff8a1f, #d2461b); text-align: center; }
+  section { margin: 10px; padding: 10px; background: #0b1330cc; border: 1px solid #d9b45a66; border-radius: 10px; }
+  h2 { margin: 0 0 8px; font: 600 20px Teko; letter-spacing: 2px; color: #f6df96; }
+  .linha { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0; }
+  button { font: 600 16px Teko; letter-spacing: 1.5px; background: #1b2a5c; color: #f6df96; border: 1px solid #d9b45a88; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  button:hover { background: #2a3b80; } button.on { background: #d9b45a; color: #121a3d; }
+  button.forte { background: #d2461b; border-color: #ffb08a; color: #fff; } button.verde { background: #2f4a1c; border-color: #a6d77a; color: #eaf3d6; }
+  select, textarea, input { font: 500 13px Lora; background: #0b1330; color: #f1dc9b; border: 1px solid #d9b45a66; border-radius: 6px; padding: 3px 5px; }
+  textarea { width: 100%; box-sizing: border-box; height: 46px; resize: vertical; }
+  .peq { font-size: 12px; color: #c9b48a; }
+  label { font: 600 16px Teko; letter-spacing: 1px; }
+  #info { font: 600 17px Teko; letter-spacing: 1px; color: #bfe3a3; }
+</style>
+</head>
+<body>
+<h1>~ Tribunal ~</h1>
+<div class="linha" style="margin:8px 10px 0"><button class="forte" id="bMao" style="flex:1">MOSTRAR A JANELA DA MÃO</button></div>
+<div id="jog" hidden>
+  <section><h2>COMO JOGAR</h2>
+    <p>1. A escola alega uma desculpa: derrube com uma Prova do mesmo ícone e diga por que ela prova o contrário.</p>
+    <p>2. Na vez de vocês, joguem um Ataque. A escola precisa se defender com o ícone que ele pede.</p>
+    <p>3. Se ninguém responder, o juiz perde a paciência com quem ficou calado.</p>
+    <p class="peq">Sua mão fica no rodapé da tela. Clique numa carta pra jogar, passar ou descartar. Duplo clique amplia. Botão direito nas cartas e no baralho da mesa também funciona.</p>
+  </section>
+</div>
+<div id="gm" hidden>
+  <section><h2>MESA</h2>
+    <div class="linha"><button class="forte" id="bMontar">MONTAR AQUI</button><button id="bIr">IR PRO TRIBUNAL</button><button id="bTirar">TIRAR</button></div>
+    <div class="peq">"Montar aqui" põe a sala e o tapete onde a sua tela está olhando agora.</div>
+    <div id="info"></div>
+  </section>
+  <section><h2>ROTEIRO</h2>
+    <p class="peq" style="margin:0"><b>Antes:</b> ligue cada jogador ao personagem e escreva as cartas da mesa (lá embaixo).</p>
+    <p class="peq" style="margin:6px 0 0"><b>A abertura do julgamento</b> (ainda sem cartas)<br>
+      1. <b>Pregão.</b> O juiz bate o martelo: "Todos de pé." Apresenta os autores, os Rangers, com o Dr. Miles Veríssimo, e a ré, a Academia Naranja, com o Dr. Vicente Vulto.<br>
+      2. <b>A acusação.</b> O Miles lê as 3 questões: houve negligência, quem matou o Bronzor e a licença da Lyra.<br>
+      3. <b>A contestação.</b> O Vulto, sorrindo: "Uma placa que faltou, uma caverna fora dos nossos muros, e uma aluna que nunca deveria ter recebido licença. A verdadeira responsável está sentada na mesa da acusação."<br>
+      4. <b>O rito.</b> O juiz: "Para cada alegação da defesa, a acusação apresenta prova da mesma natureza. Quem silenciar esgota a paciência desta corte."<br>
+      5. <b>Questão um.</b> "Houve negligência?" Clique em INICIAR PONTO 1: o Miles distribui as provas (todo mundo compra 3) e anexa a primeira aos autos (a Abertura).</p>
+    <p class="peq" style="margin:6px 0 0"><b>Cada ponto</b><br>
+      6. Os Rangers falam primeiro. O Vulto responde: o ponto sempre começa pela Alegação de abertura, e depois você escolhe entre as 3 de cima.<br>
+      7. Os jogadores jogam pela janela da mão. A escola responde pela aba ESCOLA da sua mão.<br>
+      8. Marque placar e paciência. No fim, o juiz decide a questão e bate o martelo. "Recesso." Depois, anuncie a próxima questão ("Questão dois: quem matou o Bronzor?") e inicie o ponto.</p>
+    <p class="peq" style="margin:6px 0 0">No tapete: arraste um monte pra puxar a carta de cima. Arraste uma carta pra uma casa que ela encaixa, ou pro descarte. Botão direito numa carta: virar, pegar, descartar. Botão direito numa bolinha da sala: marcar.</p>
+  </section>
+  <section><h2>PLACAR E PACIÊNCIA</h2><div id="conts"></div></section>
+  <section><h2>QUEM É QUEM</h2><div id="vinc"></div><div class="peq">Ligue cada jogador da sala ao personagem dele. A mão é de quem está ligado.</div></section>
+  <section><h2>A PARTIDA</h2>
+    <div class="linha"><button class="verde" data-p="1">INICIAR PONTO 1</button><button class="verde" data-p="2">PONTO 2</button><button class="verde" data-p="3">PONTO 3</button></div>
+    <div class="peq">Iniciar um ponto: recolhe a mesa, devolve os descartes, monta a pilha de Alegações, cada jogador compra 3, a escola completa 3 e o Miles abre 1 carta do Arquivo.</div>
+    <div class="linha"><button id="bLimpar">LIMPAR A MESA</button><button id="bRecesso">RECESSO</button></div>
+    <div class="peq">Limpar: as cartas da mesa vão pros descartes. Recesso: limpa e devolve os descartes pros baralhos.</div>
+    <div class="linha"><button id="bPreparar">ZERAR TUDO</button><span class="peq">(2 cliques: esvazia mãos e mesa, reembaralha, zera o placar)</span></div>
+  </section>
+  <section><h2>O VULTO SE DEFENDE</h2>
+    <div class="peq">Cada ponto começa pela Alegação de abertura, sempre a mesma. Depois aparecem as 3 de cima: escolha a que responde ao que os Rangers acabaram de provar. O fecho (Clavell, Esconderam o caso, O Kilowattrel) só aparece quando for a última.</div>
+    <div id="opcoes"></div>
+    <div class="linha"><button id="bInapta">PÔR A INAPTA NA PILHA</button><select id="sAleg" style="flex:1"></select><button id="bPorAleg">PÔR</button></div>
+  </section>
+  <section><h2>DAR UMA CARTA</h2>
+    <div class="linha"><select id="dMonte"><option value="arquivo">do Arquivo do Miles</option><option value="jogadores">do baralho dos jogadores</option><option value="escola">das defesas da escola</option></select>
+      <span>pra</span><select id="dPara"></select><button id="bDar">DAR</button></div>
+  </section>
+  <section><h2>CARTAS DA MESA</h2><div class="peq">O que cada jogador escreveu antes da sessão. Salva sozinho.</div><div id="textos"></div>
+    <div class="linha"><button id="eEu">ENTREGAR "EU VI"</button><button id="ePoke">ENTREGAR "MEU POKÉMON"</button><button id="eEla">ENTREGAR "ELA MUDOU"</button></div>
+  </section>
+</div>
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const V = "7";
+const { TAG, pedir } = await import(`./comum.js?v=${V}`);
+const { PERSONAGENS, idMesa, CARTAS } = await import(`./cartas.js?v=${V}`);
+const CONT = [["placar", "Placar dos Rangers", 3], ["paciencia", "Paciência do juiz", 3], ["preparo", "Preparo", 3]];
+const ALEGS = CARTAS.filter((k) => k.tipo === "alegacao");
+const { ESCALA, SALA, TAPETE } = await import(`./layout.js?v=${V}`);
+const $ = (s) => document.querySelector(s);
+let st = null, jogadores = [];
+
+const LARG = SALA.W * ESCALA, ALT = (TAPETE.dy + TAPETE.H) * ESCALA;
+async function centroDaTela() {
+  const w = await OBR.viewport.getWidth(), h = await OBR.viewport.getHeight();
+  return OBR.viewport.inverseTransformPoint({ x: w / 2, y: h / 2 });
+}
+
+function desenhar() {
+  $("#info").textContent = !st?.base ? "As artes ainda não foram carregadas." : st?.ancora ? `Montado. Ponto atual: ${st.ponto || "nenhum"} · Alegações na pilha: ${st.montes?.alegacoes?.length ?? 0}` : "Não montado.";
+  // contadores
+  const cs = $("#conts"); cs.innerHTML = "";
+  for (const [g, nome, max] of CONT) {
+    const val = st?.cont?.[g] ?? (g === "paciencia" ? 3 : 0), l = document.createElement("div"); l.className = "linha";
+    l.innerHTML = `<label style="min-width:150px">${nome}</label>`;
+    const menos = document.createElement("button"); menos.textContent = "−"; menos.onclick = () => pedir(OBR, "contador", { grupo: g, delta: -1 });
+    const mais = document.createElement("button"); mais.textContent = "+"; mais.onclick = () => pedir(OBR, "contador", { grupo: g, delta: 1 });
+    const n = document.createElement("span"); n.style.cssText = "font:600 22px Teko;min-width:44px;text-align:center"; n.textContent = `${val} / ${max}`;
+    l.append(menos, n, mais); cs.append(l);
+  }
+  // alegações que ainda não estão na mesa
+  const ICN = { papel: "PAPEL", foto: "FOTO", testemunho: "TESTEMUNHO", cristal: "CRISTAL", pokemon: "POKÉMON", coracao: "CORAÇÃO", coringa: "CORINGA" };
+  const op = $("#opcoes"); op.innerHTML = "";
+  // a abertura do ponto sai sozinha; o fecho só aparece quando for a última
+  const pilha = st?.montes?.alegacoes ?? [], ehFim = (id) => { const k = ALEGS.find((a) => a.id === id); return k?.chefe || k?.fecha; };
+  const doTopo = ALEGS.find((a) => a.id === pilha.at(-1));
+  const topo = doTopo?.abre ? [doTopo.id] : pilha.length === 1 ? [...pilha] : pilha.filter((id) => !ehFim(id)).slice(-3).reverse();
+  if (!topo.length) op.innerHTML = `<div class="peq" style="margin:6px 0">${st?.ponto ? "A pilha do ponto acabou: o ponto é dos jogadores." : "Inicie um ponto pra montar a pilha."}</div>`;
+  for (const id of topo) {
+    const k = ALEGS.find((a) => a.id === id), d = document.createElement("div");
+    d.style.cssText = "margin:6px 0;padding:6px 8px;border:1px solid #c4161c88;border-radius:8px;background:#2a0d12aa";
+    d.innerHTML = `<div class="linha" style="margin:0"><label style="flex:1;color:#fff">${k.nome}${k.abre ? " · ABERTURA" : k.chefe || k.fecha ? " · FECHO" : ""}</label><span style="font:600 15px Teko;letter-spacing:1px;color:#f2a35c">${k.icones.map((i) => ICN[i]).join(" + ")}</span></div><div class="peq" style="font-style:italic">${k.texto}</div>${k.pergunta ? `<div class="peq" style="color:#ff8a7a">Pergunta do Vulto: ${k.pergunta}</div>` : ""}`;
+    const b = document.createElement("button"); b.textContent = "ALEGAR ESTA"; b.style.marginTop = "4px";
+    b.onclick = () => pedir(OBR, "porAlegacao", { carta: id }); d.append(b); op.append(d);
+  }
+  const sA = $("#sAleg"), selA = sA.value;
+  sA.innerHTML = `<option value="">qualquer outra...</option>` + ALEGS.filter((k) => !st?.mesa?.[k.id]).map((k) => `<option value="${k.id}">Ponto ${k.ponto}: ${k.nome}${k.inapta ? " (Inapta)" : ""}</option>`).join("");
+  if (selA) sA.value = selA;
+  // quem é quem
+  const v = $("#vinc"); v.innerHTML = "";
+  for (const p of jogadores.filter((x) => x.role !== "GM")) {
+    const l = document.createElement("div"); l.className = "linha";
+    l.innerHTML = `<label style="min-width:110px">${p.name}</label>`;
+    const s = document.createElement("select"); s.innerHTML = `<option value="">(ninguém)</option>` + PERSONAGENS.map((n) => `<option ${st?.vinc?.[p.id] === n ? "selected" : ""}>${n}</option>`).join("");
+    s.onchange = () => pedir(OBR, "vincular", { pid: p.id, pers: s.value });
+    l.append(s); v.append(l);
+  }
+  if (!v.children.length) v.innerHTML = `<div class="peq">Nenhum jogador na sala agora.</div>`;
+  // dar carta
+  const para = $("#dPara"), atual = para.value;
+  para.innerHTML = Object.entries(st?.vinc ?? {}).map(([pid, n]) => `<option value="${pid}">${n}</option>`).join("") + `<option value="escola">Escola</option>`;
+  if (atual) para.value = atual;
+  // textos das cartas da mesa (não redesenha enquanto alguém digita)
+  if (!document.activeElement?.matches?.("textarea")) {
+    const t = $("#textos"); t.innerHTML = "";
+    for (const n of PERSONAGENS) {
+      for (const [sub, rot] of [["eu", "Eu vi"], ["ela", "Ela mudou"]]) {
+        const id = idMesa(sub, n), d = document.createElement("div");
+        d.innerHTML = `<label>${n} · ${rot}</label>`;
+        const a = document.createElement("textarea"); a.value = st?.textos?.[id] ?? ""; a.placeholder = sub === "eu" ? "uma lembrança da descida até a caverna" : "um momento da Lyra cuidando de um Pokémon";
+        a.onchange = () => pedir(OBR, "texto", { id, txt: a.value });
+        d.append(a); t.append(d);
+      }
+    }
+  }
+}
+
+$("#bMontar").onclick = async () => { const c = await centroDaTela(); pedir(OBR, "montar", { x: c.x - LARG / 2, y: c.y - ALT / 2 }); };
+$("#bIr").onclick = async () => {
+  if (!st?.ancora) return;
+  await OBR.viewport.animateToBounds({ min: { x: st.ancora.x, y: st.ancora.y }, max: { x: st.ancora.x + LARG, y: st.ancora.y + ALT }, width: LARG, height: ALT, center: { x: st.ancora.x + LARG / 2, y: st.ancora.y + ALT / 2 } });
+};
+$("#bTirar").onclick = () => pedir(OBR, "desmontar");
+document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => pedir(OBR, "iniciarPonto", { n: +b.dataset.p })));
+$("#bInapta").onclick = () => pedir(OBR, "inapta");
+$("#bRecesso").onclick = () => pedir(OBR, "recesso");
+$("#bMao").onclick = () => OBR.broadcast.sendMessage("futuropoke.tribunal/reabrir", {}, { destination: "LOCAL" });
+$("#bLimpar").onclick = () => pedir(OBR, "limparMesa");
+$("#bPorAleg").onclick = () => $("#sAleg").value && pedir(OBR, "porAlegacao", { carta: $("#sAleg").value });
+let armado = 0;
+$("#bPreparar").onclick = (e) => {
+  if (Date.now() - armado < 4000) { pedir(OBR, "preparar"); armado = 0; e.target.textContent = "REEMBARALHAR TUDO"; return; }
+  armado = Date.now(); e.target.textContent = "CLIQUE DE NOVO PRA CONFIRMAR";
+  setTimeout(() => { if (armado) e.target.textContent = "REEMBARALHAR TUDO"; }, 4000);
+};
+$("#bDar").onclick = () => pedir(OBR, "dar", { monte: $("#dMonte").value, para: $("#dPara").value });
+$("#eEu").onclick = () => pedir(OBR, "entregarMesa", { sub: "eu" });
+$("#ePoke").onclick = () => pedir(OBR, "entregarMesa", { sub: "poke" });
+$("#eEla").onclick = () => pedir(OBR, "entregarMesa", { sub: "ela" });
+
+OBR.onReady(async () => {
+  const gm = (await OBR.player.getRole()) === "GM";
+  $("#gm").hidden = !gm; $("#jog").hidden = gm;
+  if (!gm) return;
+  const ler = (m) => { st = m[TAG] ?? null; desenhar(); };
+  OBR.scene.onMetadataChange(ler);
+  OBR.party.onChange((ps) => { jogadores = ps; desenhar(); });
+  jogadores = await OBR.party.getPlayers();
+  if (await OBR.scene.isReady()) ler(await OBR.scene.getMetadata());
+});
+</script>
+</body>
+</html>

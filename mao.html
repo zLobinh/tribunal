@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Tribunal · mão</title>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=Lora:ital,wght@0,600;1,500&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: Teko, sans-serif; user-select: none; }
+  #caixa { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  #painel { border: 2px solid #d9b45a; border-bottom: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 20px #000a; overflow: hidden;
+    background: #16245a repeating-linear-gradient(-35deg, #16245a 0 14px, #1b2c6b 14px 28px); }
+  #barra { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: #0b1330; border-bottom: 1px solid #d9b45a66; color: #f6df96; }
+  #barra .t { font: 600 22px Teko; letter-spacing: 2px; padding-right: 4px; white-space: nowrap; }
+  #barra .esp { flex: 1; }
+  .bt { font: 600 17px Teko; letter-spacing: 1.5px; background: #1b2a5c; color: #f6df96; border: 1px solid #d9b45a88; border-radius: 6px; padding: 2px 12px; cursor: pointer; white-space: nowrap; }
+  .bt:hover { background: #2a3b80; } .bt.on { background: #d9b45a; color: #121a3d; }
+  .bt.verde { background: #2f4a1c; border-color: #a6d77a; color: #eaf3d6; font-size: 19px; } .bt.verde:hover { background: #3f6a29; }
+  .bt.verm { background: #5a1210; border-color: #f2a35c; color: #ffe9cf; } .bt.verm:hover { background: #7a1a16; }
+  #dica { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 12px; background: #0b1330aa; color: #f6df96cc; font: 500 18px Teko; letter-spacing: 1px; }
+  #dica b { color: #fff; font-weight: 600; letter-spacing: 1px; font-size: 20px; }
+  select { font: 600 17px Teko; background: #1b2a5c; color: #f6df96; border: 1px solid #d9b45a88; border-radius: 6px; padding: 2px 4px; cursor: pointer; }
+  #area { position: relative; height: 232px; }
+  #cartas { position: absolute; left: 0; right: 0; bottom: 6px; top: 0; display: flex; justify-content: center; align-items: flex-end; gap: 10px; padding: 0 12px; }
+  .c { position: relative; width: 140px; height: 196px; flex: 0 1 140px; min-width: 70px; border-radius: 10px; transition: transform .12s; cursor: pointer; }
+  .c img { width: 140px; height: 196px; border-radius: 10px; box-shadow: 0 6px 14px #000c; display: block; }
+  .c:hover { transform: translateY(-14px); z-index: 5; }
+  .c.sel { transform: translateY(-22px); z-index: 6; }
+  .c.sel img { outline: 4px solid #ffe08a; outline-offset: 2px; }
+  .c .txt { position: absolute; left: 14px; width: 116px; top: 72px; height: 94px; font: 600 15px/1.15 Caveat; color: #2d2210; overflow: hidden; }
+  #aviso { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: #f6df96; font: 600 22px Teko; letter-spacing: 2px; text-align: center; }
+  body.mini #corpo, body.mini #abas, body.mini #bComprar, body.mini .esp { display: none !important; }
+  body.mini #painel { border-radius: 14px 14px 0 0; }
+</style>
+</head>
+<body>
+<div id="caixa"><div id="painel">
+  <div id="barra"><span class="t" id="titulo">SUA MÃO</span><span id="abas"></span><span class="esp"></span>
+    <button class="bt" id="bComprar">COMPRAR 1</button><button class="bt" id="bMini" title="Encolhe a janela pra uma abinha">ENCOLHER</button><button class="bt" id="bFechar" title="Tira a janela da tela. Pra trazer de volta, clique no ícone da balança lá em cima.">✕</button></div>
+  <div id="corpo">
+    <div id="dica"></div>
+    <div id="area"><div id="cartas"></div><div id="aviso" hidden></div></div>
+  </div>
+</div></div>
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const V = new URL(location.href).searchParams.get("v") ?? "1";
+const { TAG, POPOVER_MAO, urlFrente, pedir, nomeDe } = await import(`./comum.js?v=${V}`);
+const { carta } = await import(`./cartas.js?v=${V}`);
+const $ = (s) => document.querySelector(s);
+const ALTURA = 340, MINI = 48;
+let st = null, eu = null, gm = false, aba = null, sel = null, mini = false;
+const espiando = new Set(JSON.parse(sessionStorage.getItem("tribunal-espiar") ?? "[]"));
+const salvarEspiar = () => sessionStorage.setItem("tribunal-espiar", JSON.stringify([...espiando]));
+const bt = (txt, cls, fn, title = "") => { const b = document.createElement("button"); b.className = "bt " + cls; b.textContent = txt; b.title = title; b.onclick = fn; return b; };
+
+function desenhar() {
+  if (!st) return;
+  const donos = gm ? ["escola", ...Object.keys(st.vinc ?? {})] : [eu];
+  if (!aba || !donos.includes(aba)) aba = donos[0];
+  const mao = st.maos?.[aba] ?? [];
+  // barra: título e abas (o mestre tem uma aba por mão)
+  $("#titulo").textContent = gm ? "MÃOS" : `SUA MÃO · ${nomeDe(st, eu).toUpperCase()}`;
+  $("#abas").innerHTML = "";
+  if (gm) for (const d of donos) $("#abas").append(bt(`${nomeDe(st, d).toUpperCase()} (${st.maos?.[d]?.length ?? 0})`, d === aba ? "on" : "", () => { aba = d; sel = null; desenhar(); }));
+  $("#bComprar").hidden = !gm && !st.vinc?.[eu];
+  $("#bComprar").title = aba === "escola" ? "Compra 1 carta das defesas da escola" : "Compra 1 carta do baralho dos jogadores";
+
+  // jogador que não está ligado a um personagem
+  if (!gm && !st.vinc?.[eu]) return aviso("O MESTRE AINDA NÃO LIGOU VOCÊ A UM PERSONAGEM", []);
+  // o mestre só vê a mão de um jogador se pedir
+  if (gm && aba !== "escola" && !espiando.has(aba))
+    return aviso(`A MÃO DE ${nomeDe(st, aba).toUpperCase()} FICA ESCONDIDA (${mao.length} CARTAS)`, [bt("ESPIAR AS CARTAS", "", () => { espiando.add(aba); salvarEspiar(); desenhar(); })]);
+  if (!mao.length) return aviso("SEM CARTAS NA MÃO", []);
+  $("#aviso").hidden = true; $("#cartas").hidden = false;
+
+  if (!mao.includes(sel)) sel = null;
+  const box = $("#cartas"); box.innerHTML = "";
+  for (const id of mao) {
+    const k = carta(id), d = document.createElement("div"); d.className = "c" + (id === sel ? " sel" : "");
+    d.title = `${k?.nome ?? id} (clique pra escolher, duplo clique pra ampliar)`;
+    d.innerHTML = `<img src="${urlFrente(st, id)}" alt="">`;
+    if (k?.tipo === "mesa" && st.textos?.[id]) { const t = document.createElement("div"); t.className = "txt"; t.textContent = st.textos[id]; d.append(t); }
+    d.onclick = () => { sel = sel === id ? null : id; desenhar(); };
+    d.ondblclick = () => ampliar(id);
+    box.append(d);
+  }
+  dica();
+}
+
+function aviso(txt, botoes) {
+  $("#cartas").hidden = true; $("#aviso").hidden = false;
+  $("#aviso").innerHTML = `<div>${txt}</div>`; botoes.forEach((b) => $("#aviso").append(b));
+  sel = null; $("#dica").textContent = gm && aba !== "escola" ? "Você não vê as cartas dos jogadores a não ser que peça." : "";
+}
+
+// linha de cima das cartas: dica quando nada está escolhido, ações quando tem carta escolhida
+function dica() {
+  const a = $("#dica"); a.innerHTML = "";
+  const espiada = gm && aba !== "escola" && espiando.has(aba);
+  if (!sel) {
+    a.append(document.createTextNode(gm && aba === "escola" ? "Clique numa carta da escola pra jogar. Duplo clique amplia." : espiada ? `Você está vendo a mão de ${nomeDe(st, aba)}.` : "Clique numa carta pra escolher o que fazer com ela. Duplo clique amplia."));
+    if (espiada) { const s = document.createElement("span"); s.style.flex = "1"; a.append(s, bt("ESCONDER DE NOVO", "", () => { espiando.delete(aba); salvarEspiar(); desenhar(); })); }
+    return;
+  }
+  const k = carta(sel), de = aba;
+  const nome = document.createElement("b"); nome.textContent = k?.nome ?? sel; a.append(nome);
+  const s = document.createElement("span"); s.style.flex = "1"; a.append(s);
+  a.append(bt("JOGAR NA MESA", "verde", () => { pedir(OBR, "jogar", { carta: sel, de }); sel = null; dica(); }, "A carta aparece no tapete pra todo mundo"));
+  if (gm) a.append(bt("JOGAR VIRADA", "", () => { pedir(OBR, "jogar", { carta: sel, de, face: false }); sel = null; dica(); }, "Vai pra mesa com o verso pra cima"));
+  const alvos = [...Object.keys(st.vinc ?? {}).filter((p) => p !== de), ...(gm && de !== "escola" ? ["escola"] : [])];
+  if (alvos.length) {
+    const s2 = document.createElement("select"); s2.title = "Entrega a carta pra outra mão";
+    s2.innerHTML = `<option value="">PASSAR PRA...</option>` + alvos.map((p) => `<option value="${p}">${nomeDe(st, p).toUpperCase()}</option>`).join("");
+    s2.onchange = () => { if (s2.value) { pedir(OBR, "passar", { carta: sel, de, para: s2.value }); sel = null; dica(); } }; a.append(s2);
+  }
+  a.append(bt("DESCARTAR", "verm", () => { pedir(OBR, "descartarMao", { carta: sel, de }); sel = null; dica(); }));
+  a.append(bt("AMPLIAR", "", () => ampliar(sel)));
+  a.append(bt("✕", "", () => { sel = null; desenhar(); }, "Cancelar"));
+}
+
+function ampliar(id) {
+  const txt = st.textos?.[id] ?? "";
+  OBR.modal.open({ id: "futuropoke.tribunal/ver", url: new URL(`ver.html?id=${encodeURIComponent(id)}&u=${encodeURIComponent(urlFrente(st, id))}&t=${encodeURIComponent(txt)}`, location.href).href, width: 440, height: 616 });
+}
+
+$("#bComprar").onclick = () => aba === "escola" ? pedir(OBR, "comprar", { monte: "escola", para: "escola" }) : pedir(OBR, "comprar", { monte: "jogadores", para: aba });
+let largura = null;
+$("#bMini").onclick = async () => {
+  mini = !mini; document.body.classList.toggle("mini", mini); $("#bMini").textContent = mini ? "ABRIR" : "ENCOLHER";
+  largura ??= window.innerWidth;
+  try { await OBR.popover.setWidth(POPOVER_MAO, mini ? 340 : largura); } catch {}
+  try { await OBR.popover.setHeight(POPOVER_MAO, mini ? MINI : ALTURA); } catch {}
+};
+$("#bFechar").onclick = () => OBR.broadcast.sendMessage("futuropoke.tribunal/fechar", {}, { destination: "LOCAL" });
+
+OBR.onReady(async () => {
+  eu = await OBR.player.getId(); gm = (await OBR.player.getRole()) === "GM";
+  if (!gm) aba = eu;
+  const ler = (m) => { st = m[TAG] ?? null; desenhar(); };
+  OBR.scene.onMetadataChange(ler);
+  ler(await OBR.scene.getMetadata());
+});
+</script>
+</body>
+</html>

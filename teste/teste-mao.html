@@ -1,0 +1,15 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>teste da mão</title>
+<style>body{margin:0;background:#333 url(https://raw.githubusercontent.com/zLobinh/mapas-e-carros/fed55841f6dad6c0129083999607035aac1310f6/tribunal/v1/sala.webp) center/cover}iframe{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:900px;height:340px;border:0}#log{position:absolute;left:0;top:0;color:#fff;background:#000a;font:12px monospace;max-width:600px}</style></head>
+<body><div id="log"></div><iframe id="f"></iframe>
+<script type="module">
+const q = new URLSearchParams(location.search);
+window.__papel = q.get("papel") ?? "PLAYER"; window.__eu = "teste-lyra";
+window.__log = (t) => { document.getElementById("log").textContent = t; };
+window.__estado = { base: "https://raw.githubusercontent.com/zLobinh/mapas-e-carros/fed55841f6dad6c0129083999607035aac1310f6/tribunal/v1/", vinc: { "teste-lyra": "Lyra", "teste-noah": "Noah" },
+  textos: { "x-eu-lyra": "Vi a Teca descendo na frente, iluminando a escada com o Magnezone." },
+  maos: { escola: ["e12", "e04", "e11", "e02"], "teste-lyra": ["a06", "j05", "a04", "x-eu-lyra", "j01"], "teste-noah": ["j10"] } };
+let html = await (await fetch("../mao.html")).text();
+html = html.replace("<head>", `<head><base href="${new URL("../", location.href).href}"><script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm":"${new URL("mock-obr.js", location.href).href}"}}<\/script>`);
+document.getElementById("f").srcdoc = html;
+</script></body></html>

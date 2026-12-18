@@ -1,0 +1,84 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+  <head><meta charset="utf-8" /><title>Tribunal (fundo)</title></head>
+  <body>
+    <script type="module">
+      // Roda pra todo mundo: menus de botão direito, avisos e a janela da mão.
+      // No mestre, também liga o motor (que mexe no estado e nos itens).
+      import OBR, * as SDK from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+      const V = "7";
+      const { TAG, AVISO, POPOVER_MAO, pedir } = await import(`./comum.js?v=${V}`);
+      const ico = (n) => new URL(`icones/${n}.svg`, location.href).href;
+      let pronto = false;
+      const erro = (onde, e) => { console.error("[tribunal]", onde, e); if (pronto) OBR.notification.show(`Tribunal (${onde}): ${e?.message ?? e}`, "ERROR"); };
+
+      OBR.onReady(async () => {
+        pronto = true;
+        try {
+          const papel = await OBR.player.getRole();
+          if (papel === "GM") { const { iniciar } = await import(`./motor.js?v=${V}`); await iniciar(OBR, SDK); }
+
+          // avisos do motor
+          OBR.broadcast.onMessage(AVISO, (ev) => OBR.notification.show(ev.data.txt, ev.data.tipo ?? "DEFAULT"));
+
+          // ---------- menus de botão direito
+          const k = (v) => ({ key: ["metadata", TAG, "papel"], value: v });
+          const monte = (v) => ({ key: ["metadata", TAG, "monte"], value: v });
+          // atalho: tecla que funciona com o item selecionado no mapa. varios = vale pra várias cartas selecionadas de uma vez
+          const menu = (id, label, icone, filtro, acao, so, atalho, varios) => OBR.contextMenu.create({
+            id: `futuropoke.tribunal/${id}`,
+            icons: [{ icon: ico(icone), label: atalho ? `${label} (${atalho})` : label, filter: { every: filtro, ...(varios ? {} : { max: 1 }), ...(so ? { roles: [so] } : {}) } }],
+            ...(atalho ? { shortcut: atalho } : {}),
+            onClick: (ctx) => varios ? ctx.items.forEach(acao) : acao(ctx.items[0]),
+          });
+          const cartaDe = (it) => it.metadata[TAG].carta;
+          const ampliar = async (it) => {
+            const { urlFrente } = await import(`./comum.js?v=${V}`);
+            const st = (await OBR.scene.getMetadata())[TAG], id = cartaDe(it), face = st?.mesa?.[id]?.face;
+            if (!st || !face) return;
+            const url = new URL(`ver.html?id=${encodeURIComponent(id)}&u=${encodeURIComponent(urlFrente(st, id))}&t=${encodeURIComponent(st.textos?.[id] ?? "")}`, location.href).href;
+            OBR.modal.open({ id: "futuropoke.tribunal/ver", url, width: 440, height: 616 });
+          };
+          await menu("ampliar", "Ampliar", "icone", [k("carta")], ampliar, null, "Z");
+          await menu("virar", "Virar", "virar", [k("carta")], (it) => pedir(OBR, "virar", { carta: cartaDe(it) }), null, "E", true);
+          await menu("pegar", "Pegar pra minha mão", "mao", [k("carta")], (it) => pedir(OBR, "devolver", { carta: cartaDe(it) }), null, "Q");
+          await menu("descartar", "Descartar", "descarte", [k("carta")], (it) => pedir(OBR, "descartar", { carta: cartaDe(it) }), null, "X", true);
+          await menu("comprar", "Comprar 1 carta", "mao", [k("monte"), monte("jogadores")], () => pedir(OBR, "comprar", { monte: "jogadores" }), null, "C");
+          await menu("embaralharJ", "Embaralhar", "embaralhar", [k("monte"), monte("jogadores")], () => pedir(OBR, "embaralhar", { monte: "jogadores" }), null, "B");
+          await menu("acusar", "Revelar a próxima Alegação da escola", "alegacao", [k("monte"), monte("alegacoes")], () => pedir(OBR, "revelar", { monte: "alegacoes" }), "GM", "C");
+          await menu("abertura", "Abrir uma carta (Abertura)", "arquivo", [k("monte"), monte("arquivo")], () => pedir(OBR, "revelar", { monte: "arquivo" }), "GM", "C");
+          await menu("escolaCompra", "Comprar pra escola", "mao", [k("monte"), monte("escola")], () => pedir(OBR, "comprar", { monte: "escola", para: "escola" }), "GM", "C");
+          await menu("truque", "Revelar um truque", "truque", [k("monte"), monte("truques")], () => pedir(OBR, "revelar", { monte: "truques" }), "GM", "C");
+          await menu("pip", "Marcar / desmarcar", "icone", [k("pip")], (it) => {
+            const { grupo, i } = it.metadata[TAG];
+            pedir(OBR, "contador", { grupo, valor: it.style.fillOpacity > 0.5 ? i : i + 1 });
+          }, "GM");
+          for (const m of ["arquivo", "alegacoes", "escola"]) await menu(`emb-${m}`, "Embaralhar", "embaralhar", [k("monte"), monte(m)], () => pedir(OBR, "embaralhar", { monte: m }), "GM", "B");
+
+          // ---------- janela da mão: abre sozinha quando o tribunal está montado
+          let aberta = false, fechadaPorMim = false;
+          const abrirMao = async (st) => {
+            const quer = !!(st?.ancora && st?.base) && !fechadaPorMim;
+            if (quer && !aberta) {
+              const w = await OBR.viewport.getWidth(), h = await OBR.viewport.getHeight();
+              await OBR.popover.open({
+                id: POPOVER_MAO, url: new URL(`mao.html?v=${V}`, location.href).href, width: Math.min(900, w - 40), height: 340,
+                anchorReference: "POSITION", anchorPosition: { left: Math.round(w / 2), top: h - 6 },
+                anchorOrigin: { horizontal: "CENTER", vertical: "BOTTOM" }, transformOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
+                disableClickAway: true, hidePaper: true, marginThreshold: 0,
+              });
+              aberta = true;
+            } else if (!quer && aberta) { await OBR.popover.close(POPOVER_MAO); aberta = false; }
+          };
+          const ver = async () => { if (await OBR.scene.isReady()) await abrirMao((await OBR.scene.getMetadata())[TAG]); else if (aberta) { await OBR.popover.close(POPOVER_MAO); aberta = false; } };
+          OBR.scene.onReadyChange(() => ver().catch((e) => erro("mão", e)));
+          OBR.scene.onMetadataChange((m) => abrirMao(m[TAG]).catch((e) => erro("mão", e)));
+          // a própria janela pode pedir pra ser reaberta (ex.: depois de mudar o tamanho da tela)
+          OBR.broadcast.onMessage("futuropoke.tribunal/reabrir", async () => { fechadaPorMim = false; await OBR.popover.close(POPOVER_MAO); aberta = false; await ver(); });
+          OBR.broadcast.onMessage("futuropoke.tribunal/fechar", async () => { fechadaPorMim = true; await OBR.popover.close(POPOVER_MAO); aberta = false; });
+          await ver();
+        } catch (e) { erro("início", e); }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Tribunal · teste das artes</title>
+<style>body{margin:0;background:#1d1d22;color:#ddd;font:14px sans-serif}#g{display:flex;flex-wrap:wrap;gap:10px;padding:10px}#g img{width:150px}#g img.l{width:100%}</style></head>
+<body><div id="st">gerando...</div><div id="g"></div>
+<script type="module">
+const { gerarTudo } = await import(`./arte.js?v=${Date.now()}`);
+const q = new URLSearchParams(location.search).get("ids");
+const t0 = performance.now();
+try {
+  const arqs = await gerarTudo({ enviar: false, soIds: q ? q.split(",") : null });
+  for (const a of arqs) { const i = document.createElement("img"); i.src = URL.createObjectURL(a.blob); i.title = a.id; if (a.id === "tapete" || a.id === "sala") i.className = "l"; document.getElementById("g").append(i); }
+  document.getElementById("st").textContent = `${arqs.length} artes em ${Math.round(performance.now() - t0)} ms, ${Math.round(arqs.reduce((s, a) => s + a.blob.size, 0) / 1024)} KB`;
+} catch (e) { document.getElementById("st").textContent = "ERRO: " + e.message; console.error(e); }
+</script></body></html>

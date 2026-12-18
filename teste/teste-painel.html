@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>teste do painel</title>
+<style>body{margin:0;background:#333}iframe{width:380px;height:900px;border:0}#log{position:absolute;left:400px;top:0;color:#fff;font:12px monospace}</style></head>
+<body><div id="log"></div><iframe id="f"></iframe>
+<script type="module">
+window.__papel = "GM"; window.__eu = "mestre";
+window.__log = (t) => { document.getElementById("log").textContent = t; };
+window.__estado = { base: "x/", ancora: { x: 0, y: 0 }, ponto: 1, vinc: { "teste-lyra": "Lyra" }, textos: {}, cont: { placar: 1, paciencia: 2, preparo: 3 }, mesa: {},
+  maos: { escola: [] }, montes: { alegacoes: ["p1e", "p1a", "p1c", "p1b", "p1d"], jogadores: [], arquivo: [], escola: [], truques: [], descJ: [], descE: [] } };
+let html = await (await fetch("../painel.html")).text();
+html = html.replace("<head>", `<head><base href="${new URL("../", location.href).href}"><script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm":"${new URL("mock-obr.js", location.href).href}"}}<\/script>`);
+document.getElementById("f").srcdoc = html;
+</script></body></html>
