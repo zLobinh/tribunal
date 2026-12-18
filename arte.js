@@ -1,9 +1,9 @@
 // Tribunal: gera as artes (cartas, versos, tapete e sala) como SVG -> webp e envia pro GitHub.
 // Roda no navegador do mestre, pela ponte (precisa da chave do GitHub salva no Claude Bridge).
-import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js";
-import { MESA_SLOTS, SALA, TAPETE, CONTADORES_SALA, BANDEJA } from "./layout.js";
+import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=10";
+import { MESA_SLOTS, SALA, TAPETE, CONTADORES_SALA, BANDEJA } from "./layout.js?v=10";
 const BANDEJA_ARTE = { W: TAPETE.W, H: BANDEJA.h };
-import { bandejaId } from "./comum.js";
+import { bandejaId } from "./comum.js?v=10";
 
 const FONTES_Q = "family=Cinzel:wght@600;800&family=Teko:wght@600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&family=Caveat:wght@600&family=Bangers";
 let CSS_FONTES = null;
@@ -259,6 +259,16 @@ async function bandeja(dono) {
 }
 export const BANDEJA_DONOS = () => ["Escola", ...PERSONAGENS];
 
+// ---------- luzes dos contadores (acendem dentro dos soquetes da sala)
+const PIP_COR = { placar: ["#fff8d6", "#ffd34d", "#c98a12"], paciencia: ["#fff0e0", "#ff5a2c", "#a3150a"], preparo: ["#f2ffe0", "#a6d77a", "#2f6a1c"] };
+function pip(g) {
+  const [c0, c1, c2] = PIP_COR[g], S = 64;
+  const corpo = `<circle cx="32" cy="32" r="31" fill="url(#halo)"/><circle cx="32" cy="32" r="13" fill="url(#nucleo)"/><ellipse cx="28" cy="27" rx="5" ry="3.2" fill="#fff" fill-opacity=".75"/>`;
+  const defs = `<radialGradient id="halo"><stop offset="0" stop-color="${c1}" stop-opacity=".95"/><stop offset=".38" stop-color="${c1}" stop-opacity=".55"/><stop offset=".7" stop-color="${c2}" stop-opacity=".18"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="nucleo" cx=".42" cy=".4"><stop offset="0" stop-color="${c0}"/><stop offset=".55" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>`;
+  return doc(S, S, corpo, defs);
+}
+
 // ---------- sala (vista de frente, render do 3D com enfeites por cima)
 async function fotoBase64(url) {
   const b = await (await fetch(url)).blob();
@@ -284,6 +294,7 @@ export async function gerarTudo({ enviar = true, pasta = "tribunal/v1", soIds = 
   for (const v of ["rangers", "arquivo", "alegacoes", "naranja", "truques"]) lista.push({ id: `verso-${v}`, svg: () => verso(v), w: 300, h: 420 });
   lista.push({ id: "tapete", svg: tapete, w: TAPETE.W, h: TAPETE.H });
   lista.push({ id: "sala", svg: sala, w: SALA.W, h: SALA.H });
+  for (const g of Object.keys(PIP_COR)) lista.push({ id: `pip-${g}`, svg: async () => pip(g), w: 64, h: 64 });
   for (const d of BANDEJA_DONOS()) lista.push({ id: bandejaId(d), svg: () => bandeja(d), w: BANDEJA_ARTE.W, h: BANDEJA_ARTE.H });
   const arquivos = [];
   for (const it of lista) {

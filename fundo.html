@@ -6,7 +6,7 @@
       // Roda pra todo mundo: menus de botão direito, avisos e a janela da mão.
       // No mestre, também liga o motor (que mexe no estado e nos itens).
       import OBR, * as SDK from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-      const V = "9";
+      const V = "10";
       const { TAG, AVISO, POPOVER_MAO, pedir } = await import(`./comum.js?v=${V}`);
       const ico = (n) => new URL(`icones/${n}.svg`, location.href).href;
       let pronto = false;
@@ -51,7 +51,7 @@
           await menu("truque", "Revelar um truque", "truque", [k("monte"), monte("truques")], () => pedir(OBR, "revelar", { monte: "truques" }), "GM", "C");
           await menu("pip", "Marcar / desmarcar", "icone", [k("pip")], (it) => {
             const { grupo, i } = it.metadata[TAG];
-            pedir(OBR, "contador", { grupo, valor: it.style.fillOpacity > 0.5 ? i : i + 1 });
+            pedir(OBR, "contador", { grupo, valor: (it.style?.fillOpacity ?? (it.visible ? 1 : 0)) > 0.5 ? i : i + 1 });
           }, "GM");
           for (const m of ["arquivo", "alegacoes", "escola"]) await menu(`emb-${m}`, "Embaralhar", "embaralhar", [k("monte"), monte(m)], () => pedir(OBR, "embaralhar", { monte: m }), "GM", "B");
 

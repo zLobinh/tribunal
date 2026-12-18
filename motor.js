@@ -1,8 +1,8 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, carta, idMesa, DONO } from "./cartas.js";
-import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js";
-import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js";
+import { CARTAS, carta, idMesa, DONO } from "./cartas.js?v=10";
+import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=10";
+import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=10";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -266,18 +266,22 @@ async function sincronizarUmaVez(st) {
     if (!cont) novos.push(texto(txt, cpos, { meta: meta({ papel: "contagem", monte: m }), visible: n > 0, s: 44, bw: 6 }));
     else if (cont.text.plainText !== txt || cont.visible !== n > 0 || cont.position.x !== cpos.x || cont.position.y !== cpos.y) muda.set(cont.id, { texto: txt, visible: n > 0, pos: cpos });
   }
-  // contadores (bolinhas acesas nos encaixes da sala)
+  // contadores: luzes que acendem dentro dos soquetes da sala (apagada = escondida; o mestre ainda vê fraquinha pra clicar)
   const cont = st.cont ?? { placar: 0, paciencia: 3, preparo: 0 };
+  const dpiGrade = await OBR.scene.grid.getDpi();
   for (const [g, c] of Object.entries(CONTADORES)) {
-    c.pos.forEach(([x, y], i) => {
+    const url = `${st.base}pip-${g}.webp`;
+    for (const [i, [x, y]] of c.pos.entries()) {
       const aceso = i < (cont[g] ?? 0), pos = { x: A.x + x * ESCALA, y: A.y + y * ESCALA };
       const ja = por((m) => m.papel === "pip" && m.grupo === g && m.i === i)[0];
-      const op = aceso ? 1 : 0.04;
-      if (!ja) novos.push(SDK.buildShape().shapeType("CIRCLE").width(c.rx * 2 * ESCALA - 6).height(c.ry * 2 * ESCALA - 4).position(pos)
-        .fillColor(c.cor).fillOpacity(op).strokeColor("#fff6d8").strokeOpacity(aceso ? 0.9 : 0).strokeWidth(5)
-        .layer("PROP").locked(true).name(`${c.nome} ${i + 1}`).metadata(meta({ papel: "pip", grupo: g, i })).build());
-      else if (ja.style.fillOpacity !== op || ja.position.x !== pos.x || ja.position.y !== pos.y) muda.set(ja.id, { pip: op, pos });
-    });
+      if (ja && ja.type !== "IMAGE") { apagar.push(ja.id); }            // bolinha antiga (círculo chapado)
+      else if (ja) { if (ja.visible !== aceso || ja.position.x !== pos.x || ja.position.y !== pos.y || ja.image.url !== url) muda.set(ja.id, { visible: aceso, pos, url }); continue; }
+      // o brilho passa um pouco do soquete; o achatamento (ry) acompanha a perspectiva da mesa
+      const w = c.rx * 2 * ESCALA * 1.9, h = c.ry * 2 * ESCALA * 1.9;
+      novos.push(SDK.buildImage({ width: 128, height: 128, url, mime: "image/webp" }, { dpi: (128 / w) * dpiGrade, offset: { x: 64, y: 64 } })
+        .scale({ x: 1, y: h / w }).position(pos).layer("PROP").locked(true).visible(aceso).name(`${c.nome} ${i + 1}`)
+        .metadata(meta({ papel: "pip", grupo: g, i })).build());
+    }
   }
   // cartas na mesa
   const naMesa = por((x) => x.papel === "carta");
