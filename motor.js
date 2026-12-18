@@ -1,8 +1,8 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, carta, idMesa, DONO } from "./cartas.js?v=10";
-import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=10";
-import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=10";
+import { CARTAS, carta, idMesa, DONO } from "./cartas.js?v=11";
+import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=11";
+import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=11";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 

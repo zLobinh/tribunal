@@ -22,6 +22,7 @@
 </head>
 <body>
 <h1>~ Tribunal ~</h1>
+<div id="versao" style="display:flex;align-items:center;gap:6px;padding:4px 10px;background:#0b1330;font:600 15px Teko;letter-spacing:1px;color:#c9b48a"><span id="vTxt" style="flex:1">versão...</span><button id="bAtualizar" title="Recarrega a extensão pra todo mundo na sala, pegando a versão mais nova do GitHub" hidden>ATUALIZAR PRA TODOS</button></div>
 <div class="linha" style="margin:8px 10px 0"><button class="forte" id="bMao" style="flex:1">IR PRA MINHA MÃO</button></div>
 <div id="jog" hidden>
   <section><h2>COMO JOGAR</h2>
@@ -75,7 +76,7 @@
 </div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = "10";
+const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "11");
 const { TAG, pedir } = await import(`./comum.js?v=${V}`);
 const { PERSONAGENS, idMesa, CARTAS } = await import(`./cartas.js?v=${V}`);
 const CONT = [["placar", "Placar dos Rangers", 3], ["paciencia", "Paciência do juiz", 3], ["preparo", "Preparo", 3]];
@@ -174,6 +175,18 @@ $("#eEla").onclick = () => pedir(OBR, "entregarMesa", { sub: "ela" });
 
 OBR.onReady(async () => {
   const gm = (await OBR.player.getRole()) === "GM";
+  // versão: a do GitHub (versao.json) e a que está rodando no fundo da extensão (cada extensão instalada responde)
+  const rodando = [];
+  OBR.broadcast.onMessage("futuropoke.tribunal/versao", (ev) => { rodando.push(ev.data.V); mostrarVersao(); });
+  const mostrarVersao = () => {
+    const velha = rodando.some((x) => x !== V), dupla = rodando.length > 1;
+    $("#vTxt").textContent = !rodando.length ? `GitHub: v${V} · rodando: ? (recarregue a página)` : `GitHub: v${V} · rodando: ${rodando.map((x) => "v" + x).join(" + ")}${dupla ? " · INSTALADA 2 VEZES" : ""}`;
+    $("#vTxt").style.color = velha || dupla ? "#ff8a7a" : "#bfe3a3";
+  };
+  OBR.broadcast.sendMessage("futuropoke.tribunal/versao?", {}, { destination: "LOCAL" });
+  setTimeout(mostrarVersao, 1500);
+  $("#bAtualizar").hidden = !gm;
+  $("#bAtualizar").onclick = () => OBR.broadcast.sendMessage("futuropoke.tribunal/recarregar", {}, { destination: "ALL" });
   $("#gm").hidden = !gm; $("#jog").hidden = gm;
   if (!gm) return;
   const ler = (m) => { st = m[TAG] ?? null; desenhar(); };

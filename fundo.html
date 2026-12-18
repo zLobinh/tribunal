@@ -6,8 +6,16 @@
       // Roda pra todo mundo: menus de botão direito, avisos e a janela da mão.
       // No mestre, também liga o motor (que mexe no estado e nos itens).
       import OBR, * as SDK from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-      const V = "10";
+      // a versão vem de versao.json, lido sem cache: assim uma atualização no GitHub chega sem esperar o cache do navegador
+      const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "11");
       const { TAG, AVISO, POPOVER_MAO, pedir } = await import(`./comum.js?v=${V}`);
+      // o painel pergunta que versão está rodando (responde uma vez por extensão instalada: duas respostas = instalada duas vezes)
+      OBR.broadcast.onMessage("futuropoke.tribunal/versao?", () => OBR.broadcast.sendMessage("futuropoke.tribunal/versao", { V, origem: location.origin }, { destination: "LOCAL" }));
+      // o mestre pode mandar todo mundo recarregar a extensão (pega a versão nova sem recarregar o Owlbear)
+      OBR.broadcast.onMessage("futuropoke.tribunal/recarregar", async () => {
+        try { const loc = await OBR.scene.local.getItems((i) => i.metadata?.[TAG]); if (loc.length) await OBR.scene.local.deleteItems(loc.map((i) => i.id)); } catch {}
+        location.reload();
+      });
       const ico = (n) => new URL(`icones/${n}.svg`, location.href).href;
       let pronto = false;
       const erro = (onde, e) => { console.error("[tribunal]", onde, e); if (pronto) OBR.notification.show(`Tribunal (${onde}): ${e?.message ?? e}`, "ERROR"); };
