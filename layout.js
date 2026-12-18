@@ -3,10 +3,10 @@ export const ESCALA = 2;
 export const CARTA = { w: 150, h: 210 };            // tamanho da carta no desenho (na cena: 300 x 420)
 export const SALA = { W: 1560, H: 650 }; // vista de frente (render do 3D); os tokens de corpo inteiro ficam em cima
 // encaixes dos contadores na sala (bolinhas que acendem). rx/ry: tamanho da bolinha no desenho
-export const CONTADORES_SALA = {
-  placar: { rx: 15, ry: 15, pos: [[531, 176], [531, 216], [531, 256]] },     // quadro na parede, à esquerda do juiz
-  paciencia: { rx: 15, ry: 15, pos: [[1022, 176], [1022, 216], [1022, 256]] }, // quadro na parede, à direita do juiz
-  preparo: { rx: 17, ry: 6.5, pos: [[468, 424], [514, 424], [560, 424]] },     // fichas em cima da mesa dos Rangers
+export const CONTADORES_SALA = {  // posições medidas projetando os soquetes 3D (teste/cena3d.html) na imagem
+  placar: { rx: 8, ry: 8, pos: [[524.5, 189.8], [524.5, 217.8], [524.5, 245.9]] },
+  paciencia: { rx: 8, ry: 8, pos: [[1029.8, 189.8], [1029.8, 217.8], [1029.8, 245.9]] },
+  preparo: { rx: 10, ry: 2.6, pos: [[467.3, 416.8], [511.1, 416.8], [554.8, 416.8]] },
 };export const TAPETE = { W: 1560, H: 650, dy: 690 }; // o tapete fica logo abaixo da sala
 // centro de cada casa do tapete (relativo ao canto do tapete)
 export const MESA_SLOTS = {
@@ -22,7 +22,17 @@ export const MONTES = { jogadores: "jogadores", arquivo: "arquivo", alegacoes: "
 
 // a mão de cada um: bandeja logo abaixo do tapete (na cena, em pixels). Cada jogador só vê as próprias cartas ali.
 export const BANDEJA = { dy: 40, h: 300 }; // em unidades de desenho: distância do tapete e altura
-export const bandeja = (ancora) => ({ x: ancora.x, y: ancora.y + (TAPETE.dy + TAPETE.H + BANDEJA.dy) * ESCALA, w: TAPETE.W * ESCALA, h: BANDEJA.h * ESCALA });
+// linha i: 0 é a mão de quem olha (o mestre vê a da escola e, abaixo, uma linha por jogador)
+export const bandeja = (ancora, i = 0) => ({ x: ancora.x, y: ancora.y + (TAPETE.dy + TAPETE.H + BANDEJA.dy + i * (BANDEJA.h + 20)) * ESCALA, w: TAPETE.W * ESCALA, h: BANDEJA.h * ESCALA });
+// as mãos que o mestre vê, na ordem das linhas
+export const donosDoMestre = (st) => ["escola", ...Object.keys(st?.vinc ?? {})];
+// em que linha da bandeja caiu um ponto (ou -1)
+export function linhaEm(ancora, p, n) {
+  const B0 = bandeja(ancora, 0);
+  if (p.x < B0.x - 200 || p.x > B0.x + B0.w + 200 || p.y < B0.y - 40) return -1;
+  for (let i = 0; i < n; i++) { const B = bandeja(ancora, i); if (p.y < B.y + B.h + 20) return i; }
+  return n - 1;
+}
 
 // posição na cena de uma casa do tapete
 export const naCena = (ancora, slot) => ({ x: ancora.x + MESA_SLOTS[slot].x * ESCALA, y: ancora.y + (TAPETE.dy + MESA_SLOTS[slot].y) * ESCALA });

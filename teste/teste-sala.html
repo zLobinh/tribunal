@@ -11,7 +11,7 @@ const blob = await renderizar(svg, SALA.W, SALA.H, 2, "image/png");
 const fundo = URL.createObjectURL(blob);
 const acesas = { placar: 2, paciencia: 2, preparo: 1 }, cor = { placar: "#ffd34d", paciencia: "#ff5a3c", preparo: "#a6d77a" };
 const pips = Object.entries(C).flatMap(([g, c]) => c.pos.map(([x, y], i) => i < acesas[g]
-  ? `<ellipse cx="${x}" cy="${y}" rx="${c.rx - 1.5}" ry="${c.ry - 1}" fill="${cor[g]}" stroke="#fff6d8" stroke-opacity=".9" stroke-width="2.5"/>` : "")).join("");
+  ? `<ellipse cx="${x}" cy="${y}" rx="${c.rx}" ry="${c.ry}" fill="${cor[g]}" stroke="#fff6d8" stroke-opacity=".8" stroke-width="1.2"/>` : "")).join("");
 const W = SALA.W * 2, H = SALA.H * 2;
 document.body.innerHTML = `<svg id="s" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${SALA.W} ${SALA.H}" style="width:100vw;height:auto;display:block"><image href="${fundo}" width="${SALA.W}" height="${SALA.H}"/>${pips}</svg>`;
 // junta tudo num PNG e manda pro servidor local de prints

@@ -1,65 +1,72 @@
 // Tribunal: a mão de cada um, como cartas de verdade embaixo do tapete.
-// Roda no navegador de TODO MUNDO (fundo.html). As cartas da mão são itens LOCAIS: só o dono vê as dele.
+// Roda no navegador de TODO MUNDO (fundo.html). As cartas da mão são itens LOCAIS: só quem olha vê.
+// O jogador vê a própria mão. O mestre vê a da escola e, abaixo, uma linha por jogador.
 // Arrastar uma carta da mão pra mesa = jogar. A volta (mesa -> mão) é tratada no motor, que vê quem arrastou.
-import { TAG, urlFrente, pedir, nomeDe } from "./comum.js";
+import { TAG, urlFrente, urlBandeja, pedir, nomeDe } from "./comum.js";
 import { carta } from "./cartas.js";
-import { ESCALA, CARTA, bandeja } from "./layout.js";
+import { ESCALA, CARTA, bandeja, donosDoMestre, linhaEm } from "./layout.js";
 
 const PAPEL = "maoLocal";
 let OBR, SDK, eu = null, gm = false, st = null, pos = new Map(), pedidos = new Set(), fila = Promise.resolve();
 
-const dono = () => (gm ? "escola" : eu);
-const minha = () => (st?.maos?.[dono()] ?? []);
+const donos = () => (gm ? donosDoMestre(st) : [eu]);
 const meta = (o) => ({ [TAG]: { papel: PAPEL, ...o } });
+const nomeArte = (d) => (d === "escola" ? "Escola" : st?.vinc?.[d] ?? "Jogador");
 
 // posição de cada carta no leque (centro da carta)
-function casas(n) {
-  const B = bandeja(st.ancora), larg = CARTA.w * ESCALA, passo = Math.min(larg + 20, (B.w - larg - 80) / Math.max(1, n - 1));
+function casas(B, n) {
+  const larg = CARTA.w * ESCALA, passo = Math.min(larg + 20, (B.w - 2 * larg - 160) / Math.max(1, n - 1));
   const total = passo * (n - 1), x0 = B.x + B.w / 2 - total / 2, y = B.y + B.h / 2 + 30;
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + passo * i), y: Math.round(y) }));
 }
 
-async function imagem(url, p, nome, m) {
-  const dpi = await OBR.scene.grid.getDpi(), gdpi = (600 / (CARTA.w * ESCALA)) * dpi;
-  return SDK.buildImage({ width: 600, height: 840, url, mime: "image/webp" }, { dpi: gdpi, offset: { x: 300, y: 420 } })
-    .position(p).layer("PROP").locked(false).name(nome).metadata(m).build();
+async function imagem(url, w, h, larguraNaCena, p, offset, nome, m, travada) {
+  const dpi = await OBR.scene.grid.getDpi(), gdpi = (w / larguraNaCena) * dpi;
+  return SDK.buildImage({ width: w, height: h, url, mime: "image/webp" }, { dpi: gdpi, offset })
+    .position(p).layer(travada ? "MAP" : "PROP").locked(!!travada).disableHit(!!travada).name(nome).metadata(m).build();
 }
 
 async function sincronizar() {
   const locais = await OBR.scene.local.getItems((i) => i.metadata?.[TAG]?.papel?.startsWith?.(PAPEL));
-  const montado = !!(st?.ancora && st?.base);
-  if (!montado) { if (locais.length) await OBR.scene.local.deleteItems(locais.map((i) => i.id)); pos.clear(); return; }
-  const B = bandeja(st.ancora), ligado = gm || !!st.vinc?.[eu];
-  const mao = ligado ? minha() : [], alvo = casas(mao.length), apagar = [], novos = [], mover = new Map();
+  if (!(st?.ancora && st?.base)) { if (locais.length) await OBR.scene.local.deleteItems(locais.map((i) => i.id)); pos.clear(); return; }
+  const ligado = gm || !!st.vinc?.[eu], lista = ligado ? donos() : [], apagar = [], novos = [], mover = new Map();
 
-  // fundo da bandeja e o nome do dono
-  const fundo = locais.find((i) => i.metadata[TAG].papel === PAPEL + "Fundo");
-  const titulo = gm ? "MÃO DA ESCOLA" : ligado ? `SUA MÃO · ${nomeDe(st, eu).toUpperCase()}` : "O MESTRE AINDA NÃO LIGOU VOCÊ A UM PERSONAGEM";
-  const rot = `${titulo}   ·   arraste uma carta pra mesa pra jogar · arraste uma carta da mesa até aqui pra pegar`;
-  if (!fundo) {
-    const r = SDK.buildShape().shapeType("RECTANGLE").width(B.w).height(B.h).position({ x: B.x, y: B.y })
-      .fillColor("#0b1330").fillOpacity(0.78).strokeColor("#d9b45a").strokeOpacity(0.9).strokeWidth(8)
-      .layer("MAP").locked(true).disableHit(true).name("Tribunal: sua mão").metadata(meta({ papel: PAPEL + "Fundo" })).build();
-    const t = SDK.buildText().textType("PLAIN").plainText(rot).position({ x: B.x, y: B.y + 18 }).width(B.w).height(70)
-      .fontSize(40).fontWeight(700).fontFamily("Roboto").textAlign("CENTER").fillColor("#f6df96").layer("TEXT")
-      .locked(true).disableHit(true).name("Tribunal: sua mão (título)").metadata(meta({ papel: PAPEL + "Titulo" })).build();
-    novos.push(r, t);
-  } else {
-    if (fundo.position.x !== B.x || fundo.position.y !== B.y) mover.set(fundo.id, { x: B.x, y: B.y });
-    const t = locais.find((i) => i.metadata[TAG].papel === PAPEL + "Titulo");
-    if (t && (t.text.plainText !== rot || t.position.y !== B.y + 18)) mover.set(t.id, { x: B.x, y: B.y + 18, texto: rot });
+  // fundos: uma arte de bandeja por dono
+  for (const v of locais) if (v.metadata[TAG].papel === PAPEL + "Titulo") apagar.push(v.id); // sobra da versão sem arte
+  const fundos = locais.filter((i) => i.metadata[TAG].papel === PAPEL + "Fundo");
+  for (const f of fundos) if (!lista.includes(f.metadata[TAG].dono)) apagar.push(f.id);
+  for (const [i, d] of lista.entries()) {
+    const B = bandeja(st.ancora, i), url = urlBandeja(st, nomeArte(d)), ja = fundos.find((f) => f.metadata[TAG].dono === d);
+    if (!ja) novos.push(await imagem(url, B.w, B.h, B.w, { x: B.x, y: B.y }, { x: 0, y: 0 }, `Tribunal: mão (${nomeDe(st, d)})`, meta({ papel: PAPEL + "Fundo", dono: d }), true));
+    else if (ja.image.url !== url || ja.position.x !== B.x || ja.position.y !== B.y) mover.set(ja.id, { x: B.x, y: B.y, url });
   }
+  // jogador ainda não ligado: só um aviso
+  const avisoIt = locais.find((i) => i.metadata[TAG].papel === PAPEL + "Aviso");
+  if (!ligado && !avisoIt) {
+    const B = bandeja(st.ancora, 0);
+    novos.push(SDK.buildText().textType("PLAIN").plainText("O mestre ainda não ligou você a um personagem").position({ x: B.x, y: B.y + 40 }).width(B.w).height(80)
+      .fontSize(48).fontWeight(700).fontFamily("Roboto").textAlign("CENTER").fillColor("#f6df96").layer("TEXT").locked(true).disableHit(true).metadata(meta({ papel: PAPEL + "Aviso" })).build());
+  } else if (ligado && avisoIt) apagar.push(avisoIt.id);
 
-  // cartas: uma por carta da mão, no lugar dela no leque
+  // cartas: uma por carta de cada mão, no lugar dela no leque
   const cartasLocais = locais.filter((i) => i.metadata[TAG].papel === PAPEL);
   const textos = locais.filter((i) => i.metadata[TAG].papel === PAPEL + "Texto");
+  const querido = new Map(); // id da carta -> { dono, p }
+  for (const [i, d] of lista.entries()) {
+    const mao = st.maos?.[d] ?? [], alvo = casas(bandeja(st.ancora, i), mao.length);
+    mao.forEach((id, j) => querido.set(id, { dono: d, p: alvo[j] }));
+  }
   const porCarta = new Map(cartasLocais.map((i) => [i.metadata[TAG].carta, i]));
-  for (const it of cartasLocais) if (!mao.includes(it.metadata[TAG].carta)) { apagar.push(it.id); pos.delete(it.id); }
-  for (const t of textos) if (!mao.includes(t.metadata[TAG].carta)) apagar.push(t.id);
-  for (let i = 0; i < mao.length; i++) {
-    const id = mao[i], p = alvo[i], ja = porCarta.get(id);
+  for (const it of cartasLocais) {
+    const q = querido.get(it.metadata[TAG].carta);
+    if (!q || q.dono !== it.metadata[TAG].dono) { apagar.push(it.id); pos.delete(it.id); porCarta.delete(it.metadata[TAG].carta); }
+  }
+  for (const t of textos) if (!querido.has(t.metadata[TAG].carta)) apagar.push(t.id);
+  for (const [id, { dono, p }] of querido) {
+    const ja = porCarta.get(id);
     if (ja) { pos.set(ja.id, p); if (Math.hypot(ja.position.x - p.x, ja.position.y - p.y) > 1) mover.set(ja.id, p); continue; }
-    const k = carta(id), it = await imagem(urlFrente(st, id), p, `${k?.nome ?? id} (arraste pra mesa pra jogar)`, meta({ carta: id }));
+    const k = carta(id), larg = CARTA.w * ESCALA;
+    const it = await imagem(urlFrente(st, id), 600, 840, larg, p, { x: 300, y: 420 }, `${k?.nome ?? id} (arraste pra mesa pra jogar)`, meta({ carta: id, dono }));
     novos.push(it); pos.set(it.id, p);
     if (k?.tipo === "mesa" && st.textos?.[id]) {
       novos.push({ ...SDK.buildText().textType("PLAIN").plainText(st.textos[id]).position({ x: p.x - 125, y: p.y - 50 }).width(250).height(220)
@@ -69,7 +76,7 @@ async function sincronizar() {
   }
   if (apagar.length) await OBR.scene.local.deleteItems(apagar);
   if (mover.size) await OBR.scene.local.updateItems([...mover.keys()], (its) => {
-    for (const it of its) { const m = mover.get(it.id); it.position = { x: m.x, y: m.y }; if (m.texto != null) it.text.plainText = m.texto; }
+    for (const it of its) { const m = mover.get(it.id); it.position = { x: m.x, y: m.y }; if (m.url) it.image.url = m.url; }
   });
   if (novos.length) await OBR.scene.local.addItems(novos);
 }
@@ -77,21 +84,21 @@ async function sincronizar() {
 // soltou uma carta da mão: fora da bandeja = jogar onde soltou; dentro = volta pro lugar
 async function aoMudar(itens) {
   if (!st?.ancora) return;
-  const B = bandeja(st.ancora), voltar = [];
+  const voltar = [];
   for (const it of itens) {
     const m = it.metadata?.[TAG];
     if (m?.papel !== PAPEL) continue;
     const casa = pos.get(it.id);
     if (!casa || Math.hypot(casa.x - it.position.x, casa.y - it.position.y) < 1) continue;
-    const dentro = it.position.y > B.y - 40;
+    const dentro = linhaEm(st.ancora, it.position, donos().length) >= 0;
     if (dentro || pedidos.has(m.carta)) { voltar.push([it.id, casa]); continue; }
     pedidos.add(m.carta); setTimeout(() => pedidos.delete(m.carta), 4000);
     await OBR.scene.local.updateItems([it.id], (its) => { for (const x of its) x.visible = false; }); // some na hora; o motor cria a de verdade
-    await pedir(OBR, "jogar", { carta: m.carta, de: dono(), pos: { x: Math.round(it.position.x), y: Math.round(it.position.y) } });
-    // se o motor recusar (não era a vez, carta já saiu...), a carta reaparece no leque
+    await pedir(OBR, "jogar", { carta: m.carta, de: m.dono, pos: { x: Math.round(it.position.x), y: Math.round(it.position.y) } });
+    // se o motor recusar, a carta reaparece no leque
     setTimeout(() => enfileirar(async () => {
       const [x] = await OBR.scene.local.getItems([it.id]);
-      if (x && minha().includes(m.carta)) await OBR.scene.local.updateItems([it.id], (its) => { for (const y of its) { y.visible = true; y.position = pos.get(it.id) ?? y.position; } });
+      if (x && (st?.maos?.[m.dono] ?? []).includes(m.carta)) await OBR.scene.local.updateItems([it.id], (its) => { for (const y of its) { y.visible = true; y.position = pos.get(it.id) ?? y.position; } });
     }), 2500);
   }
   if (voltar.length) await OBR.scene.local.updateItems(voltar.map((v) => v[0]), (its) => { for (const x of its) x.position = voltar.find((v) => v[0] === x.id)[1]; });
@@ -110,9 +117,10 @@ export async function iniciarMao(_OBR, _SDK) {
   if (await OBR.scene.isReady()) ler(await OBR.scene.getMetadata());
 }
 
-// centraliza a câmera na própria mão
+// centraliza a câmera na própria mão (o mestre vê todas as linhas)
 export async function irPraMao(_OBR) {
   const m = (await _OBR.scene.getMetadata())[TAG]; if (!m?.ancora) return;
-  const B = bandeja(m.ancora);
-  await _OBR.viewport.animateToBounds({ min: { x: B.x, y: B.y - 400 }, max: { x: B.x + B.w, y: B.y + B.h }, width: B.w, height: B.h + 400, center: { x: B.x + B.w / 2, y: B.y + (B.h - 400) / 2 } });
+  const n = (await _OBR.player.getRole()) === "GM" ? donosDoMestre(m).length : 1;
+  const A = bandeja(m.ancora, 0), Z = bandeja(m.ancora, n - 1), top = A.y - 400, bot = Z.y + Z.h;
+  await _OBR.viewport.animateToBounds({ min: { x: A.x, y: top }, max: { x: A.x + A.w, y: bot }, width: A.w, height: bot - top, center: { x: A.x + A.w / 2, y: (top + bot) / 2 } });
 }

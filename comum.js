@@ -17,6 +17,11 @@ const VERSO_DE = { defesa: "rangers", ataque: "rangers", arquivo: "arquivo", mes
 export const urlVerso = (st, id) => (st?.base ? `${st.base}verso-${VERSO_DE[carta(id)?.tipo] ?? "rangers"}.webp` : null);
 export const urlVersoMonte = (st, monte) => (st?.base ? `${st.base}verso-${{ jogadores: "rangers", arquivo: "arquivo", alegacoes: "alegacoes", escola: "naranja", truques: "truques" }[monte]}.webp` : null);
 
+// arte da bandeja da mão de cada dono ("Escola" ou o nome do personagem)
+const slug = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+export const bandejaId = (dono) => `bandeja-${slug(dono)}`;
+export const urlBandeja = (st, dono) => (st?.base ? `${st.base}${bandejaId(dono)}.webp` : null);
+
 // manda um pedido pro motor (inclusive o do próprio mestre)
 export async function pedir(OBR, acao, dados = {}) {
   const quem = await OBR.player.getId();

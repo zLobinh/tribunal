@@ -1,0 +1,158 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>tribunal 3D: objetos da sala</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#111;color:#ddd;font:12px monospace}canvas{width:100vw;height:auto;display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Objetos 3D da sala (brasão, quadros de placar e paciência, fichas, plaquetas) montados com a MESMA câmera
+// do render do Sketchfab (unidades em metros, Z pra cima), renderizados com sombra e compostos por cima do render.
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+await document.fonts.load("900 80px Cinzel"); await document.fonts.load("700 80px Cinzel");
+
+const W = 3840, H = 1600;
+const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+ren.setSize(W, H, false); ren.setClearColor(0x000000, 0);
+ren.outputColorSpace = THREE.SRGBColorSpace; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
+ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.append(ren.domElement);
+
+const cena = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(ren); cena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; cena.environmentIntensity = 0.55;
+// câmera idêntica à do Sketchfab: FOV vertical 62°, Z pra cima
+const cam = new THREE.PerspectiveCamera(62, W / H, 0.05, 100); cam.up.set(0, 0, 1);
+cam.position.set(0.4538, 0.05, 1.2); cam.lookAt(-6, 0.05, 1.2);
+
+// luz: os lustres (quente, de cima e da frente) + um preenchimento frio fraco
+const sol = new THREE.DirectionalLight(0xffd6a0, 2.4); sol.position.set(-1.0, 1.6, 6.5); sol.target.position.set(-5, 0, 1.5);
+sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); Object.assign(sol.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 20 }); sol.shadow.bias = -0.0004; sol.shadow.radius = 6;
+cena.add(sol, sol.target, new THREE.HemisphereLight(0xfff0d8, 0x40100a, 0.55));
+const pontual = (x, y, z, cor, i) => { const l = new THREE.PointLight(cor, i, 6, 2); l.position.set(x, y, z); cena.add(l); };
+pontual(-4.2, -1.8, 3.6, 0xffc27a, 4); pontual(-4.2, 1.8, 3.6, 0xffc27a, 4);
+
+// ---- materiais
+const latao = new THREE.MeshStandardMaterial({ color: 0xd7a948, metalness: 1, roughness: 0.28 });
+const lataoEscuro = new THREE.MeshStandardMaterial({ color: 0x8a6526, metalness: 1, roughness: 0.45 });
+const mogno = new THREE.MeshStandardMaterial({ color: 0x3a160a, metalness: 0, roughness: 0.42 });
+const feltro = new THREE.MeshStandardMaterial({ color: 0x10261c, metalness: 0, roughness: 0.95 });
+const vidro = new THREE.MeshStandardMaterial({ color: 0x1a120a, metalness: 0.2, roughness: 0.08 });
+const sombra = new THREE.ShadowMaterial({ opacity: 0.7 });
+
+// textura de latão gravado com texto
+function placaTex(txt, sub, larg, alt) {
+  const s = 512 / alt, cv = document.createElement("canvas"); cv.width = Math.round(larg * s); cv.height = 512; const g = cv.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, "#f7dc93"); gr.addColorStop(.45, "#c99a3e"); gr.addColorStop(1, "#a47629");
+  g.fillStyle = gr; g.fillRect(0, 0, cv.width, 512);
+  g.strokeStyle = "rgba(60,35,5,.8)"; g.lineWidth = 10; g.strokeRect(26, 26, cv.width - 52, 460);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  const f = sub ? 230 : 280; g.font = `900 ${f}px Cinzel`; let k = Math.min(1, (cv.width - 160) / g.measureText(txt).width); g.font = `900 ${f * k}px Cinzel`;
+  const ty = sub ? 210 : 266;
+  g.fillStyle = "rgba(255,240,190,.7)"; g.fillText(txt, cv.width / 2, ty + 7);
+  g.fillStyle = "#2c1a04"; g.fillText(txt, cv.width / 2, ty);
+  if (sub) { g.font = `700 ${110 * k}px Cinzel`; g.fillStyle = "#3d2808"; g.fillText(sub, cv.width / 2, 400); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+// placa (caixa fina) virada pra +x (pra câmera) na parede/bancada, ou deitada em ângulo (plaqueta de mesa)
+function placa(txt, { sub = null, larg, alt, prof = 0.012 }) {
+  const mat = new THREE.MeshStandardMaterial({ map: placaTex(txt, sub, larg, alt), metalness: 0.85, roughness: 0.32 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(larg, alt, prof), [lataoEscuro, lataoEscuro, lataoEscuro, lataoEscuro, mat, lataoEscuro]);
+  m.position.z = prof / 2; m.castShadow = true;
+  const g = new THREE.Group(); g.add(m); oriente(g); return g;
+}
+const BASE = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
+const oriente = (o) => { o.quaternion.copy(BASE); return o; };
+const add = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; cena.add(m); return m; };
+const cil = (r, h, mat, seg = 64) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat); m.castShadow = m.receiveShadow = true; return m; };
+
+// ---- superfícies que só recebem sombra (parede do juiz, lambri, tampos das mesas, frente da bancada)
+const recebe = (w, h, x, y, z, rot) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sombra); p.position.set(x, y, z); p.rotation.copy(rot); p.receiveShadow = true; cena.add(p); };
+const paraX = new THREE.Euler(Math.PI / 2, Math.PI / 2, 0, "YXZ"), paraCima = new THREE.Euler(0, 0, 0);
+recebe(9, 3.2, -6.235, 0, 2.8, new THREE.Euler(0, Math.PI / 2, 0));   // parede (plano YZ virado pra +x)
+recebe(1.6, 0.62, -2.06, -0.83, 0.757, paraCima); recebe(1.6, 0.62, -2.06, 1.95, 0.757, paraCima); // tampos
+recebe(2.6, 0.5, -4.735, 0.1, 0.72, new THREE.Euler(0, Math.PI / 2, 0)); // frente da bancada
+
+// ---- 1. brasão na parede do juiz
+const XP = -6.238;
+const brasao = new THREE.Group(); brasao.position.set(XP, 0.05, 2.78); oriente(brasao); cena.add(brasao);
+{ const disco = cil(0.74, 0.07, mogno, 96); disco.rotation.x = Math.PI / 2; disco.position.z = 0.035; brasao.add(disco);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.04, 24, 128), latao); aro.position.z = 0.07; aro.castShadow = true; brasao.add(aro);
+  const aro2 = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.012, 16, 128), latao); aro2.position.z = 0.075; brasao.add(aro2);
+  // balança: haste, travessão, base, pratos e correntes
+  const bz = 0.11, peca = (geo, x, y, rz = 0) => { const m = new THREE.Mesh(geo, latao); m.position.set(x, y, bz); m.rotation.z = rz; m.castShadow = true; brasao.add(m); return m; };
+  peca(new THREE.CylinderGeometry(0.022, 0.03, 0.78, 32), 0, -0.02);
+  peca(new THREE.BoxGeometry(0.78, 0.035, 0.04), 0, 0.27);
+  peca(new THREE.SphereGeometry(0.05, 32, 16), 0, 0.4);
+  peca(new THREE.CylinderGeometry(0.2, 0.24, 0.05, 48), 0, -0.42).rotation.x = 0;
+  for (const s of [-1, 1]) {
+    peca(new THREE.CylinderGeometry(0.006, 0.006, 0.36, 8), s * 0.39 - 0.07, 0.1, -0.2 * -s * -1);
+    peca(new THREE.CylinderGeometry(0.006, 0.006, 0.36, 8), s * 0.39 + 0.07, 0.1, 0.2 * -s * -1);
+    const prato = new THREE.Mesh(new THREE.SphereGeometry(0.16, 48, 16, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), latao); prato.position.set(s * 0.39, 0.06, bz); prato.rotation.x = 0; prato.castShadow = true; brasao.add(prato);
+    // louros: folhas em arco na metade de baixo
+    for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + s * (0.35 + i * 0.19); const folha = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 8), latao);
+      folha.scale.set(1, 0.42, 0.25); folha.position.set(Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0.04); folha.rotation.z = a + s * 0.9; folha.castShadow = true; brasao.add(folha); }
+  }
+}
+add(placa("TRIBUNAL DE PALDEA", { sub: "· JUSTITIA ET VERITAS ·", larg: 1.5, alt: 0.24, prof: 0.03 }), XP + 0.03, 0.05, 1.82);
+
+// ---- 2. quadros de placar e paciência nos painéis da parede
+const SOQUETES = { placar: [], paciencia: [] };
+function quadro(y, chave, titulo, iconeLetra) {
+  const g = new THREE.Group(); g.position.set(XP, y, 2.5); oriente(g); cena.add(g); g.updateMatrixWorld(true);
+  const moldura = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.3, 0.09), mogno); moldura.position.z = 0.045; moldura.castShadow = moldura.receiveShadow = true; g.add(moldura);
+  const fundo = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.18, 0.02), feltro); fundo.position.z = 0.095; fundo.receiveShadow = true; g.add(fundo);
+  const filete = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 8, 4), latao); // (não usado: borda em barras)
+  for (const [w, h, x, yy] of [[0.4, 0.016, 0, 0.6], [0.4, 0.016, 0, -0.6], [0.016, 1.2, 0.2, 0], [0.016, 1.2, -0.2, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.016), latao); b.position.set(x, yy, 0.105); b.castShadow = true; g.add(b); }
+  // fio e prego
+  const prego = new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 8), latao); prego.position.set(0, 0.98, 0.02); g.add(prego);
+  for (const s of [-1, 1]) { const fio = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.4, 6), lataoEscuro); fio.position.set(s * 0.1, 0.8, 0.03); fio.rotation.z = s * 0.55; g.add(fio); }
+  // 3 soquetes: anel de latão + fundo de vidro escuro (a "lâmpada" que acende no Owlbear)
+  for (let i = 0; i < 3; i++) {
+    const yy = 0.34 - i * 0.34;
+    const anel = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.028, 24, 64), latao); anel.position.set(0, yy, 0.12); anel.castShadow = true; g.add(anel);
+    const copo = new THREE.Mesh(new THREE.SphereGeometry(0.105, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), vidro); copo.rotation.x = Math.PI / 2; copo.scale.set(1, 0.35, 1); copo.position.set(0, yy, 0.105); g.add(copo);
+    SOQUETES[chave].push(g.localToWorld(new THREE.Vector3(0, yy, 0.13)));
+  }
+  add(placa(titulo, { larg: 0.78, alt: 0.15, prof: 0.02 }), XP + 0.02, y, 1.66);
+}
+cena.updateMatrixWorld(true);
+quadro(-3.05, "placar", "PONTOS"); quadro(3.08, "paciencia", "PACIÊNCIA");
+
+// ---- 3. fichas do Miles em cima da mesa dos Rangers (base de latão com rebaixo)
+const FICHAS = [];
+for (const [i, y] of [-1.38, -1.18, -0.98].entries()) {
+  const base = cil(0.075, 0.02, latao); base.rotation.x = Math.PI / 2; add(base, -2.02, y, 0.757 + 0.01);
+  const rebaixo = cil(0.055, 0.004, vidro); rebaixo.rotation.x = Math.PI / 2; add(rebaixo, -2.02, y, 0.757 + 0.0215);
+  FICHAS.push(new THREE.Vector3(-2.02, y, 0.78));
+}
+
+// ---- 4. plaquetas de mesa (prisma de madeira com a placa inclinada pra frente)
+function plaquetaMesa(txt, x, y, larg) {
+  const g = new THREE.Group(); g.position.set(x, y, 0.757); oriente(g); cena.add(g); // local: x = largura, y = cima, z = pra câmera
+  const base = new THREE.Mesh(new THREE.BoxGeometry(larg + 0.04, 0.022, 0.12), mogno); base.position.set(0, 0.011, 0); base.castShadow = base.receiveShadow = true; g.add(base);
+  const enc = new THREE.Group(); enc.position.set(0, 0.022, 0.035); enc.rotation.x = -0.5; g.add(enc); // encosto inclinado pra trás
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(larg, 0.11, 0.018), mogno); tab.position.set(0, 0.055, -0.009); tab.castShadow = tab.receiveShadow = true; enc.add(tab);
+  const pl = placa(txt, { larg: larg * 0.92, alt: 0.08, prof: 0.004 }); pl.quaternion.identity(); pl.position.set(0, 0.055, 0); enc.add(pl);
+  return g;
+}plaquetaMesa("PROMOTORIA · RANGERS", -1.9, -0.55, 0.62);
+plaquetaMesa("ACADEMIA NARANJA", -1.9, 1.95, 0.62);
+
+// ---- 5. placa do juiz na frente da bancada e da testemunha no púlpito
+add(placa("MERITÍSSIMO", { larg: 0.95, alt: 0.17, prof: 0.015 }), -4.732, 0.116, 0.82);
+add(placa("TESTEMUNHA", { larg: 0.5, alt: 0.1, prof: 0.01 }), -5.39, 3.42, 0.68);
+
+// ---- render e composição com o fundo
+ren.render(cena, cam);
+const camada = ren.domElement;
+const fundo = new Image(); fundo.src = "../fundo-sala-base.jpg"; await fundo.decode();
+const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g2 = cv.getContext("2d");
+g2.drawImage(fundo, 0, 0, W, H); g2.drawImage(camada, 0, 0);
+// onde as bolinhas acendem: projeta os soquetes na imagem e converte pra unidades da sala (1560 de largura)
+const U = 1560 / W, proj = (v) => { const p = v.clone().project(cam); return [+((p.x + 1) / 2 * W * U).toFixed(1), +((1 - p.y) / 2 * H * U).toFixed(1)]; };
+const raio = (v, r) => { const a = proj(v), b = proj(v.clone().add(new THREE.Vector3(0, r, 0))); return +Math.abs(b[0] - a[0]).toFixed(1); };
+window.__pips = { placar: SOQUETES.placar.map(proj), paciencia: SOQUETES.paciencia.map(proj), preparo: FICHAS.map(proj),
+  rPlacar: raio(SOQUETES.placar[0], 0.1), rPac: raio(SOQUETES.paciencia[0], 0.1), rFicha: raio(FICHAS[0], 0.052) };
+const salvar = async (nome, c, tipo, q) => { const b = await new Promise(r => c.toBlob(r, tipo, q)); return fetch(`http://127.0.0.1:8766/${nome}`, { method: "POST", body: b }).then(r => r.text()); };
+window.__ok = [await salvar("sala-3d.jpg", cv, "image/jpeg", 0.93)];
+document.body.replaceChildren(cv); cv.style.cssText = "width:100vw;height:auto";
+</script></body></html>

@@ -6,7 +6,7 @@
       // Roda pra todo mundo: menus de botão direito, avisos e a janela da mão.
       // No mestre, também liga o motor (que mexe no estado e nos itens).
       import OBR, * as SDK from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-      const V = "8";
+      const V = "9";
       const { TAG, AVISO, POPOVER_MAO, pedir } = await import(`./comum.js?v=${V}`);
       const ico = (n) => new URL(`icones/${n}.svg`, location.href).href;
       let pronto = false;

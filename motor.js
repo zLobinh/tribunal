@@ -2,7 +2,7 @@
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
 import { CARTAS, carta, idMesa, DONO } from "./cartas.js";
 import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js";
-import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, bandeja } from "./layout.js";
+import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -264,7 +264,7 @@ async function sincronizarUmaVez(st) {
     else if (ja.image.url !== url || ja.visible !== n > 0 || Math.hypot(ja.position.x - pos.x, ja.position.y - pos.y) > 1) muda.set(ja.id, { url, pos, visible: n > 0 });
     const cont = por((x) => x.papel === "contagem" && x.monte === m)[0], cpos = { x: pos.x - 150, y: pos.y + 214 }, txt = String(n);
     if (!cont) novos.push(texto(txt, cpos, { meta: meta({ papel: "contagem", monte: m }), visible: n > 0, s: 44, bw: 6 }));
-    else if (cont.text.plainText !== txt || cont.visible !== n > 0) muda.set(cont.id, { texto: txt, visible: n > 0 });
+    else if (cont.text.plainText !== txt || cont.visible !== n > 0 || cont.position.x !== cpos.x || cont.position.y !== cpos.y) muda.set(cont.id, { texto: txt, visible: n > 0, pos: cpos });
   }
   // contadores (bolinhas acesas nos encaixes da sala)
   const cont = st.cont ?? { placar: 0, paciencia: 3, preparo: 0 };
@@ -327,7 +327,7 @@ function casaPerto(st, p, raio) {
 let meuId = null;
 async function aoMudarItens(itens) {
   const st = await ler(); if (!st?.ancora) return;
-  const ajustes = [], descartes = [], B = bandeja(st.ancora);
+  const ajustes = [], descartes = [];
   for (const it of itens) {
     const m = it.metadata?.[TAG];
     if (m?.papel === "monte") {
@@ -345,8 +345,11 @@ async function aoMudarItens(itens) {
     const antes = ultimaPos.get(it.id);
     if (antes && Math.hypot(antes.x - it.position.x, antes.y - it.position.y) < 1) continue;
     // soltou a carta da mesa na bandeja da mão: vai pra mão de quem arrastou
-    if (it.position.y > B.y - 40 && it.position.x > B.x - 200 && it.position.x < B.x + B.w + 200) {
-      const por = it.lastModifiedUserId, para = por === meuId ? "escola" : st.vinc?.[por] ? por : null;
+    // (o mestre vê várias linhas: a linha onde soltou diz de quem é a mão)
+    const por = it.lastModifiedUserId, ehMestre = por === meuId;
+    const linha = linhaEm(st.ancora, it.position, ehMestre ? donosDoMestre(st).length : 1);
+    if (linha >= 0) {
+      const para = ehMestre ? donosDoMestre(st)[linha] : st.vinc?.[por] ? por : null;
       if (para) { enfileirar({ acao: "devolver", carta: m.carta, para }, true); continue; }
     }
     let melhor = null, dist = 170;
