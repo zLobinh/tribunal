@@ -134,8 +134,8 @@ function plaquetaMesa(txt, x, y, larg) {
   const tab = new THREE.Mesh(new THREE.BoxGeometry(larg, 0.11, 0.018), mogno); tab.position.set(0, 0.055, -0.009); tab.castShadow = tab.receiveShadow = true; enc.add(tab);
   const pl = placa(txt, { larg: larg * 0.92, alt: 0.08, prof: 0.004 }); pl.quaternion.identity(); pl.position.set(0, 0.055, 0); enc.add(pl);
   return g;
-}plaquetaMesa("PROMOTORIA · RANGERS", -1.9, -0.55, 0.62);
-plaquetaMesa("ACADEMIA NARANJA", -1.9, 1.95, 0.62);
+}plaquetaMesa("ACUSAÇÃO · RANGERS", -1.9, -0.55, 0.62);
+plaquetaMesa("DEFESA · ACADEMIA NARANJA", -1.9, 1.95, 0.7);
 
 // ---- 5. placa do juiz na frente da bancada e da testemunha no púlpito
 add(placa("MERITÍSSIMO", { larg: 0.95, alt: 0.17, prof: 0.015 }), -4.732, 0.116, 0.82);
@@ -146,13 +146,13 @@ ren.render(cena, cam);
 const camada = ren.domElement;
 const fundo = new Image(); fundo.src = "../fundo-sala-base.jpg"; await fundo.decode();
 const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g2 = cv.getContext("2d");
-g2.drawImage(fundo, 0, 0, W, H); g2.drawImage(camada, 0, 0);
+g2.filter = "saturate(0.8) contrast(1.06) brightness(0.97)"; g2.drawImage(fundo, 0, 0, W, H); g2.drawImage(camada, 0, 0); g2.filter = "none";
 // onde as bolinhas acendem: projeta os soquetes na imagem e converte pra unidades da sala (1560 de largura)
 const U = 1560 / W, proj = (v) => { const p = v.clone().project(cam); return [+((p.x + 1) / 2 * W * U).toFixed(1), +((1 - p.y) / 2 * H * U).toFixed(1)]; };
 const raio = (v, r) => { const a = proj(v), b = proj(v.clone().add(new THREE.Vector3(0, r, 0))); return +Math.abs(b[0] - a[0]).toFixed(1); };
 window.__pips = { placar: SOQUETES.placar.map(proj), paciencia: SOQUETES.paciencia.map(proj), preparo: FICHAS.map(proj),
   rPlacar: raio(SOQUETES.placar[0], 0.1), rPac: raio(SOQUETES.paciencia[0], 0.1), rFicha: raio(FICHAS[0], 0.052) };
-const salvar = async (nome, c, tipo, q) => { const b = await new Promise(r => c.toBlob(r, tipo, q)); return fetch(`http://127.0.0.1:8766/${nome}`, { method: "POST", body: b }).then(r => r.text()); };
+const salvar = async (nome, c, tipo, q) => { const b = await new Promise(r => c.toBlob(r, tipo, q)); return fetch(`http://127.0.0.1:${new URLSearchParams(location.search).get("sink") ?? 8766}/${nome}`, { method: "POST", body: b }).then(r => r.text()); };
 window.__ok = [await salvar("sala-3d.jpg", cv, "image/jpeg", 0.93)];
 document.body.replaceChildren(cv); cv.style.cssText = "width:100vw;height:auto";
 </script></body></html>
