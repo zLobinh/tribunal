@@ -1,7 +1,7 @@
 // Tribunal: gera as artes (cartas, versos, tapete e sala) como SVG -> webp e envia pro GitHub.
 // Roda no navegador do mestre, pela ponte (precisa da chave do GitHub salva no Claude Bridge).
 import { CARTAS, ICONES, MESA } from "./cartas.js";
-import { MESA_SLOTS, SALA, TAPETE } from "./layout.js";
+import { MESA_SLOTS, SALA, TAPETE, CONTADORES_SALA } from "./layout.js";
 
 const FONTES_Q = "family=Cinzel:wght@600;800&family=Teko:wght@600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&family=Caveat:wght@600&family=Bangers";
 let CSS_FONTES = null;
@@ -235,51 +235,78 @@ async function tapete() {
   return doc(W, H, corpo, defs);
 }
 
-// ---------- sala (vista de cima)
+// ---------- sala (vista de frente, render do 3D com enfeites por cima)
+async function fotoBase64(url) {
+  const b = await (await fetch(url)).blob();
+  return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+}
 async function sala() {
-  const { W, H, tokens } = SALA;
-  const lugares = tokens.map((t) => {
-    const cor = t.lado === "def" ? ["#a6d77a", "#2f4a1c", "#eaf3d6"] : t.lado === "esc" ? ["#f2a35c", "#4a2361", "#ffe9cf"] : ["#f6df96", "#1b2a5c", "#f6df96"];
-    medidor.font = "600 18px Teko"; const tw = medidor.measureText(t.nome).width + 26;
-    return `<g opacity="${t.fant ? 0.45 : 1}"><circle cx="${t.x}" cy="${t.y}" r="${t.r}" fill="#000" fill-opacity=".18" stroke="${cor[0]}" stroke-opacity=".8" stroke-width="3" stroke-dasharray="10 7"/>
-      <rect x="${t.x - tw / 2}" y="${t.y + t.r - 12}" width="${tw}" height="24" rx="3" fill="${cor[1]}" stroke="${cor[0]}" stroke-width="2"/>
-      <text x="${t.x}" y="${t.y + t.r + 6}" text-anchor="middle" font-family="Teko" font-weight="600" font-size="18" letter-spacing="2" fill="${cor[2]}">${esc(t.nome)}</text></g>`;
-  }).join("");
-  const encaixe = (x, y, r = 22) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1a0d05" stroke="url(#ouro)" stroke-width="3"/>`;
-  const corpo = `<rect width="${W}" height="${H}" rx="10" fill="#2a160a"/>
-  <rect x="28" y="28" width="${W - 56}" height="${H - 56}" fill="url(#madeira)"/><rect x="28" y="28" width="${W - 56}" height="${H - 56}" fill="url(#luz)"/>
-  <rect x="20" y="20" width="${W - 40}" height="${H - 40}" fill="none" stroke="url(#ouro)" stroke-width="5"/>
-  <circle cx="780" cy="500" r="190" fill="url(#xadrez)" stroke="url(#ouro)" stroke-width="6"/>
-  <rect x="695" y="670" width="170" height="210" fill="url(#tapete)"/><rect x="695" y="670" width="170" height="210" fill="none" stroke="#d9b45a" stroke-width="4"/>
-  <circle cx="780" cy="500" r="120" fill="url(#tapete)" stroke="#d9b45a" stroke-width="5"/>
-  <rect x="710" y="872" width="140" height="18" fill="#3a1f0c" stroke="url(#ouro)" stroke-width="3"/>
-  <rect x="450" y="28" width="660" height="230" fill="url(#mogno)" filter="url(#sb)"/>
-  <rect x="470" y="176" width="620" height="74" rx="6" fill="url(#mogno)" stroke="url(#ouro)" stroke-width="5"/>
-  <rect x="450" y="250" width="660" height="14" fill="#3a1f0c"/>
-  <g transform="translate(780 98)" opacity=".3" fill="none" stroke="url(#ouro)" stroke-width="6" stroke-linecap="round"><path d="M0 -60 v110 M-50 -40 h100 M-30 60 h60"/><path d="M-50 -40 l-24 46 h48z M50 -40 l-24 46 h48z" stroke-linejoin="round"/></g>
-  <path d="M390 28 h44 v120 l-22 -18 l-22 18z" fill="#3f6a29" stroke="url(#ouro)" stroke-width="3"/>
-  <path d="M1126 28 h44 v120 l-22 -18 l-22 18z" fill="#e2731f" stroke="url(#ouro)" stroke-width="3"/>
-  ${encaixe(540, 213)}${encaixe(602, 213)}${encaixe(664, 213)}${encaixe(895, 213, 26)}${encaixe(960, 213, 26)}${encaixe(1025, 213, 26)}
-  ${rotulo(602, 246, "PLACAR", "#f6df96", 17)}${rotulo(960, 250, "PACIÊNCIA", "#f6df96", 17)}
-  <rect x="340" y="310" width="100" height="380" rx="8" fill="url(#mogno)" stroke="url(#ouro)" stroke-width="4" filter="url(#sb)"/>
-  <rect x="354" y="324" width="72" height="352" rx="4" fill="#355a22"/>
-  ${encaixe(390, 555)}${encaixe(390, 605)}${encaixe(390, 655)}${rotulo(390, 548 - 30, "PREPARO", "#cfe8a8", 16)}
-  <rect x="1120" y="310" width="100" height="380" rx="8" fill="url(#mogno)" stroke="url(#ouro)" stroke-width="4" filter="url(#sb)"/>
-  <rect x="1134" y="324" width="72" height="352" rx="4" fill="#5a2a6e"/>
-  <circle cx="780" cy="480" r="78" fill="url(#mogno)" stroke="url(#ouro)" stroke-width="6" filter="url(#sb)"/>
-  <g fill="url(#mogno)" stroke="#d9b45a" stroke-width="2"><rect x="60" y="750" width="560" height="34" rx="6"/><rect x="60" y="816" width="560" height="34" rx="6"/><rect x="940" y="750" width="560" height="34" rx="6"/><rect x="940" y="816" width="560" height="34" rx="6"/></g>
-  <rect x="28" y="28" width="${W - 56}" height="${H - 56}" fill="url(#vin)"/>
-  ${faixa(780, 14, "Tribunal de Paldea", "laranja", 28)}${faixa(390, 718, "Rangers", "verde", 20)}${faixa(1170, 718, "Academia Naranja", "roxa", 20)}`;
-  const defs = `${OURO}${SOMBRA}
-  <pattern id="madeira" width="240" height="44" patternUnits="userSpaceOnUse"><rect width="240" height="44" fill="#8a5a32"/><rect width="240" height="22" fill="#946238"/><rect width="2" height="22" fill="#5c3a1e"/><rect x="130" y="22" width="2" height="22" fill="#5c3a1e"/><rect y="21" width="240" height="2" fill="#5c3a1e"/><rect y="43" width="240" height="1" fill="#5c3a1e"/><path d="M20 8 q40 4 80 0 M150 30 q40 4 70 0" stroke="#7a4c28" stroke-width="2" fill="none" opacity=".6"/></pattern>
-  <pattern id="mogno" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#5a2e17"/><path d="M0 15 q30 6 60 0 M0 42 q30 -6 60 0" stroke="#4a2410" stroke-width="3" fill="none"/></pattern>
-  <pattern id="tapete" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#8e1b1b"/><path d="M20 6 l14 14 l-14 14 l-14 -14z" fill="none" stroke="#a8302a" stroke-width="2"/></pattern>
-  <pattern id="xadrez" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#e8e1d0"/><rect width="40" height="40" fill="#cfc5ad"/><rect x="40" y="40" width="40" height="40" fill="#cfc5ad"/></pattern>
-  <radialGradient id="luz" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff6d8" stop-opacity=".22"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
-  <radialGradient id="vin" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>`;
+  const { W, H } = SALA;
+  const foto = await fotoBase64(new URL("./fundo-sala.jpg", import.meta.url).href);
+  const C = CONTADORES_SALA;
+  // ---- peças "físicas" da sala
+  const parafuso = (x, y, r = 2.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#latao)" stroke="#5a3d10" stroke-width=".8"/><path d="M${x - r * .6} ${y} h${r * 1.2}" stroke="#5a3d10" stroke-width=".8"/>`;
+  // plaqueta de latão gravada: texto escuro com reflexo claro embaixo
+  const plaqueta = (cx, cy, txt, { tam = 15, larg = null, alt = null, sub = null } = {}) => {
+    medidor.font = `700 ${tam}px Cinzel`; const tw = larg ?? medidor.measureText(txt).width * 1.12 + tam * 2.6, th = alt ?? tam * (sub ? 2.5 : 1.8);
+    const x = cx - tw / 2, y = cy - th / 2, ty = sub ? cy - tam * .15 : cy + tam * .36;
+    return `<g><rect x="${x + 1.5}" y="${y + 2.5}" width="${tw}" height="${th}" rx="2.5" fill="#000" opacity=".45" filter="url(#borra)"/>
+      <rect x="${x}" y="${y}" width="${tw}" height="${th}" rx="2.5" fill="url(#latao)" stroke="#6b4a12" stroke-width="1"/>
+      <rect x="${x + 2.5}" y="${y + 2.5}" width="${tw - 5}" height="${th - 5}" rx="1.5" fill="none" stroke="#fff3c4" stroke-opacity=".5" stroke-width=".8"/>
+      <rect x="${x}" y="${y}" width="${tw}" height="${th * .45}" rx="2.5" fill="#fff" opacity=".16"/>
+      ${parafuso(x + 6, cy)}${parafuso(x + tw - 6, cy)}
+      <text x="${cx}" y="${ty + .9}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${tam}" letter-spacing="${tam * .12}" fill="#fff6d0" opacity=".55">${esc(txt)}</text>
+      <text x="${cx}" y="${ty}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${tam}" letter-spacing="${tam * .12}" fill="#3a2608">${esc(txt)}</text>
+      ${sub ? `<text x="${cx}" y="${cy + tam * .95}" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="${tam * .55}" letter-spacing="${tam * .2}" fill="#4a3210">${esc(sub)}</text>` : ""}</g>`;
+  };
+  // quadro de madeira pendurado na parede, com 3 encaixes de latão e plaqueta embaixo
+  const quadro = (cx, pos, titulo, icone) => {
+    const y0 = pos[0][1] - 40, y1 = pos.at(-1)[1] + 30, w = 62;
+    return `<g><rect x="${cx - w / 2 + 3}" y="${y0 + 5}" width="${w}" height="${y1 - y0}" rx="5" fill="#000" opacity=".55" filter="url(#borra)"/>
+      <rect x="${cx - w / 2}" y="${y0}" width="${w}" height="${y1 - y0}" rx="5" fill="url(#mognoV)" stroke="#2a1206" stroke-width="1.5"/>
+      <rect x="${cx - w / 2 + 5}" y="${y0 + 5}" width="${w - 10}" height="${y1 - y0 - 10}" rx="3" fill="url(#feltro)" stroke="url(#latao)" stroke-width="1.6"/>
+      <rect x="${cx - w / 2}" y="${y0}" width="${w}" height="3" rx="1.5" fill="#fff" opacity=".18"/>
+      <image href="${icone}" x="${cx - 9}" y="${y0 + 9}" width="18" height="18" opacity=".85"/>
+      ${pos.map(([x, y]) => `<circle cx="${x}" cy="${y + 1.5}" r="17" fill="#000" opacity=".5"/><circle cx="${x}" cy="${y}" r="16.5" fill="url(#latao)" stroke="#5a3d10" stroke-width="1"/><circle cx="${x}" cy="${y}" r="12.5" fill="url(#buraco)"/>`).join("")}
+      <path d="M${cx - 14} ${y0} L${cx} ${y0 - 26} L${cx + 14} ${y0}" fill="none" stroke="#8a6a2a" stroke-width="1.4"/><circle cx="${cx}" cy="${y0 - 26}" r="2.6" fill="url(#latao)"/>
+      ${plaqueta(cx, y1 + 16, titulo, { tam: 9.5, larg: 96 })}</g>`;
+  };
+  // fichas do Miles: 3 bases de latão deitadas na mesa (vistas de frente, viram elipses)
+  const fichas = C.preparo.pos.map(([x, y]) => `<ellipse cx="${x}" cy="${y + 3}" rx="${C.preparo.rx + 2}" ry="${C.preparo.ry + 2}" fill="#000" opacity=".55" filter="url(#borra)"/>
+    <ellipse cx="${x}" cy="${y + 2}" rx="${C.preparo.rx + 1}" ry="${C.preparo.ry + 1}" fill="#6b4a12"/><ellipse cx="${x}" cy="${y}" rx="${C.preparo.rx + 1}" ry="${C.preparo.ry + 1}" fill="url(#latao)"/>
+    <ellipse cx="${x}" cy="${y}" rx="${C.preparo.rx - 3}" ry="${C.preparo.ry - 1.5}" fill="url(#buraco)"/>`).join("");
+  // brasão da parede: balança de latão em relevo, com louros e faixa gravada
+  const balanca = `<g transform="translate(781 200)">
+    <ellipse cx="0" cy="10" rx="128" ry="112" fill="#000" opacity=".22" filter="url(#borraG)"/>
+    <circle r="86" fill="url(#mognoV)" stroke="url(#latao)" stroke-width="5"/><circle r="76" fill="none" stroke="#e8c877" stroke-opacity=".35" stroke-width="1.5"/>
+    <g fill="none" stroke="#2a1206" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 3)" opacity=".6"><path d="M0 -50 v92 M-44 -30 h88 M-24 48 h48 M-44 -30 l-20 40 h40z M44 -30 l-20 40 h40z"/></g>
+    <g fill="none" stroke="url(#latao)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -50 v92 M-44 -30 h88 M-24 48 h48"/><path d="M-44 -30 l-20 40 h40z M44 -30 l-20 40 h40z"/></g>
+    <circle cy="-54" r="7" fill="url(#latao)" stroke="#5a3d10"/>
+    ${[...Array(11)].map((_, i) => { const a = (196 + i * 10) * Math.PI / 180; return `<ellipse cx="${Math.cos(a) * 98}" cy="${Math.sin(a) * -98 + 4}" rx="11" ry="5" transform="rotate(${-(196 + i * 10) + 90} ${Math.cos(a) * 98} ${Math.sin(a) * -98 + 4})" fill="url(#latao)" opacity=".9"/>`; }).join("")}
+    ${[...Array(11)].map((_, i) => { const a = (344 - i * 10) * Math.PI / 180; return `<ellipse cx="${Math.cos(a) * 98}" cy="${Math.sin(a) * -98 + 4}" rx="11" ry="5" transform="rotate(${-(344 - i * 10) + 90} ${Math.cos(a) * 98} ${Math.sin(a) * -98 + 4})" fill="url(#latao)" opacity=".9"/>`; }).join("")}
+  </g>${plaqueta(781, 318, "TRIBUNAL DE PALDEA", { tam: 15, sub: "· JUSTITIA ET VERITAS ·" })}`;
+  const icPlacar = await icone("game-icons:laurel-crown", "#f3d27a"), icPac = await icone("game-icons:gavel", "#f3d27a");
+  const corpo = `<image href="${foto}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${W}" height="${H}" fill="url(#grade)" opacity=".35" style="mix-blend-mode:soft-light"/>
+  <ellipse cx="781" cy="215" rx="260" ry="170" fill="url(#poça)" style="mix-blend-mode:screen"/>
+  ${balanca}
+  ${quadro(C.placar.pos[0][0], C.placar.pos, "PONTOS", icPlacar)}${quadro(C.paciencia.pos[0][0], C.paciencia.pos, "PACIÊNCIA", icPac)}
+  ${fichas}${plaqueta(514, 403, "PREPARO DO MILES", { tam: 6.5 })}
+  ${plaqueta(787, 370, "MERITÍSSIMO", { tam: 11 })}${plaqueta(1096, 360, "TESTEMUNHA", { tam: 7.5, larg: 84 })}
+  ${plaqueta(557, 444, "PROMOTORIA", { tam: 9.5, larg: 150, alt: 19 })}${plaqueta(1166, 444, "ACADEMIA NARANJA", { tam: 9.5, larg: 170, alt: 19 })}
+  <rect width="${W}" height="${H}" fill="url(#vin)"/>
+  <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="6" fill="none" stroke="#1a0d05" stroke-width="6"/><rect x="7" y="7" width="${W - 14}" height="${H - 14}" rx="4" fill="none" stroke="url(#latao)" stroke-width="2.5"/>`;
+  const defs = `<linearGradient id="latao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe7a6"/><stop offset=".35" stop-color="#d8ad4f"/><stop offset=".65" stop-color="#a9782a"/><stop offset="1" stop-color="#e0b95c"/></linearGradient>
+  <linearGradient id="mognoV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b2a14"/><stop offset=".5" stop-color="#3b170a"/><stop offset="1" stop-color="#26100a"/></linearGradient>
+  <radialGradient id="feltro"><stop offset="0" stop-color="#1d3a2d"/><stop offset="1" stop-color="#0d1f17"/></radialGradient>
+  <radialGradient id="buraco" cx=".5" cy=".38"><stop offset="0" stop-color="#050302"/><stop offset=".75" stop-color="#1a0f06"/><stop offset="1" stop-color="#3a2810"/></radialGradient>
+  <radialGradient id="poça"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".22"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
+  <linearGradient id="grade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a44"/><stop offset=".55" stop-color="#7a5a3a"/><stop offset="1" stop-color="#2a0d08"/></linearGradient>
+  <radialGradient id="vin" cx=".5" cy=".48" r=".72"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#050203" stop-opacity=".6"/></radialGradient>
+  <filter id="borra" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+  <filter id="borraG" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>`;
   return doc(W, H, corpo, defs);
 }
-
 // ---------- tudo: monta a lista, renderiza e envia (num commit só)
 export async function gerarTudo({ enviar = true, pasta = "tribunal/v1", soIds = null } = {}) {
   await fontes();

@@ -1,21 +1,13 @@
 // Tribunal: geometria. Tudo em "unidades de desenho"; na cena cada unidade vale ESCALA pixels.
 export const ESCALA = 2;
 export const CARTA = { w: 150, h: 210 };            // tamanho da carta no desenho (na cena: 300 x 420)
-export const SALA = {
-  W: 1560, H: 900,
-  tokens: [
-    { nome: "JUIZ", x: 780, y: 110, r: 65, lado: "neu" }, { nome: "POKÉMON DO JUIZ", x: 965, y: 98, r: 42, lado: "neu" },
-    { nome: "MILES", x: 250, y: 400, r: 60, lado: "neu" },
-    { nome: "LYRA", x: 110, y: 320, r: 48, lado: "def" }, { nome: "NOAH", x: 110, y: 470, r: 48, lado: "def" },
-    { nome: "ALEXANDRE", x: 110, y: 620, r: 48, lado: "def" }, { nome: "DORAZZO", x: 250, y: 580, r: 48, lado: "def" },
-    { nome: "VULTO", x: 1310, y: 400, r: 60, lado: "esc" }, { nome: "HONCHKROW", x: 1450, y: 300, r: 42, lado: "esc" },
-    { nome: "CLAVELL", x: 1310, y: 590, r: 48, lado: "esc" }, { nome: "MIRIAM", x: 1450, y: 590, r: 48, lado: "esc" },
-    { nome: "TESTEMUNHA", x: 780, y: 480, r: 58, lado: "neu" },
-    { nome: "LUCARIO", x: 630, y: 400, r: 42, lado: "neu" }, { nome: "DEPOENTE", x: 930, y: 400, r: 42, lado: "neu" },
-    { nome: "PLATEIA", x: 340, y: 800, r: 34, lado: "neu", fant: true }, { nome: "PLATEIA", x: 1220, y: 800, r: 34, lado: "neu", fant: true },
-  ],
-};
-export const TAPETE = { W: 1560, H: 650, dy: 940 }; // o tapete fica logo abaixo da sala
+export const SALA = { W: 1560, H: 650 }; // vista de frente (render do 3D); os tokens de corpo inteiro ficam em cima
+// encaixes dos contadores na sala (bolinhas que acendem). rx/ry: tamanho da bolinha no desenho
+export const CONTADORES_SALA = {
+  placar: { rx: 15, ry: 15, pos: [[531, 176], [531, 216], [531, 256]] },     // quadro na parede, à esquerda do juiz
+  paciencia: { rx: 15, ry: 15, pos: [[1022, 176], [1022, 216], [1022, 256]] }, // quadro na parede, à direita do juiz
+  preparo: { rx: 17, ry: 6.5, pos: [[468, 424], [514, 424], [560, 424]] },     // fichas em cima da mesa dos Rangers
+};export const TAPETE = { W: 1560, H: 650, dy: 690 }; // o tapete fica logo abaixo da sala
 // centro de cada casa do tapete (relativo ao canto do tapete)
 export const MESA_SLOTS = {
   arquivo: { x: 125, y: 230 }, abertura: { x: 305, y: 230 },
@@ -27,6 +19,10 @@ export const MESA_SLOTS = {
 };
 // casas que guardam montes (o resto recebe cartas jogadas)
 export const MONTES = { jogadores: "jogadores", arquivo: "arquivo", alegacoes: "alegacoes", escola: "escola", truques: "truques", descJ: "descJ", descE: "descE" };
+
+// a mão de cada um: bandeja logo abaixo do tapete (na cena, em pixels). Cada jogador só vê as próprias cartas ali.
+export const BANDEJA = { dy: 40, h: 300 }; // em unidades de desenho: distância do tapete e altura
+export const bandeja = (ancora) => ({ x: ancora.x, y: ancora.y + (TAPETE.dy + TAPETE.H + BANDEJA.dy) * ESCALA, w: TAPETE.W * ESCALA, h: BANDEJA.h * ESCALA });
 
 // posição na cena de uma casa do tapete
 export const naCena = (ancora, slot) => ({ x: ancora.x + MESA_SLOTS[slot].x * ESCALA, y: ancora.y + (TAPETE.dy + MESA_SLOTS[slot].y) * ESCALA });

@@ -2,7 +2,7 @@
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
 import { CARTAS, carta, idMesa, DONO } from "./cartas.js";
 import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js";
-import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena } from "./layout.js";
+import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, bandeja } from "./layout.js";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -86,9 +86,9 @@ function recesso(st) {
 
 // ---------- os pedidos
 export const CONTADORES = {
-  placar: { max: 3, r: 22, cor: "#ffd34d", nome: "Placar", pos: [[540, 213], [602, 213], [664, 213]] },
-  paciencia: { max: 3, r: 26, cor: "#ff5a3c", nome: "Paciência do juiz", pos: [[895, 213], [960, 213], [1025, 213]] },
-  preparo: { max: 3, r: 22, cor: "#a6d77a", nome: "Preparo", pos: [[390, 655], [390, 605], [390, 555]] },
+  placar: { max: 3, r: 20, cor: "#ffd34d", nome: "Placar", ...CONTADORES_SALA.placar },
+  paciencia: { max: 3, r: 20, cor: "#ff5a3c", nome: "Paciência do juiz", ...CONTADORES_SALA.paciencia },
+  preparo: { max: 3, r: 20, cor: "#a6d77a", nome: "Preparo", ...CONTADORES_SALA.preparo },
 };
 const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "recesso", "entregarMesa", "vincular", "texto", "inapta", "dar", "base"]);
 async function executar(p, deMestre) {
@@ -166,8 +166,15 @@ async function executar(p, deMestre) {
       const de = p.de ?? quem, mao = st.maos[de] ?? [];
       if (!mao.includes(p.carta)) return;
       if (de !== quem && !deMestre) return;
+      // arrastou da mão: encaixa na casa mais perto de onde soltou; no descarte, descarta
+      let onde = null;
+      if (p.pos) {
+        const casa = casaPerto(st, p.pos, 220);
+        if (casa === "descJ" || casa === "descE") { descartar(st, p.carta); break; }
+        onde = casa ? (livre(await posicoesNaMesa(), naCena(st.ancora, casa)) ? naCena(st.ancora, casa) : p.pos) : p.pos;
+      }
       mao.splice(mao.indexOf(p.carta), 1);
-      st.mesa[p.carta] = { face: p.face !== false, pos: await destino(st, p.carta, p.slot) };
+      st.mesa[p.carta] = { face: p.face !== false, pos: onde ?? await destino(st, p.carta, p.slot) };
       const k = carta(p.carta);
       avisar(`${nomeDe(st, de)} jogou: ${p.face === false ? "uma carta virada" : k.nome}`, de === "escola" ? "WARNING" : "SUCCESS");
       if (p.comprar !== false) comprar(st, de === "escola" ? "escola" : "jogadores", de, 1);
@@ -266,7 +273,7 @@ async function sincronizarUmaVez(st) {
       const aceso = i < (cont[g] ?? 0), pos = { x: A.x + x * ESCALA, y: A.y + y * ESCALA };
       const ja = por((m) => m.papel === "pip" && m.grupo === g && m.i === i)[0];
       const op = aceso ? 1 : 0.04;
-      if (!ja) novos.push(SDK.buildShape().shapeType("CIRCLE").width(c.r * 2 * ESCALA - 10).height(c.r * 2 * ESCALA - 10).position(pos)
+      if (!ja) novos.push(SDK.buildShape().shapeType("CIRCLE").width(c.rx * 2 * ESCALA - 6).height(c.ry * 2 * ESCALA - 4).position(pos)
         .fillColor(c.cor).fillOpacity(op).strokeColor("#fff6d8").strokeOpacity(aceso ? 0.9 : 0).strokeWidth(5)
         .layer("PROP").locked(true).name(`${c.nome} ${i + 1}`).metadata(meta({ papel: "pip", grupo: g, i })).build());
       else if (ja.style.fillOpacity !== op || ja.position.x !== pos.x || ja.position.y !== pos.y) muda.set(ja.id, { pip: op, pos });
@@ -312,9 +319,15 @@ async function sincronizarUmaVez(st) {
 
 // ---------- arrastar: encaixa nas casas e descarta quando solta no descarte
 const ENCAIXES = ["abertura", "ataque", "alegacao", "retruca", "cob1", "cob2", "descJ", "descE"];
+function casaPerto(st, p, raio) {
+  let melhor = null, dist = raio;
+  for (const s of ENCAIXES) { const q = naCena(st.ancora, s), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < dist) { dist = d; melhor = s; } }
+  return melhor;
+}
+let meuId = null;
 async function aoMudarItens(itens) {
   const st = await ler(); if (!st?.ancora) return;
-  const ajustes = [], descartes = [];
+  const ajustes = [], descartes = [], B = bandeja(st.ancora);
   for (const it of itens) {
     const m = it.metadata?.[TAG];
     if (m?.papel === "monte") {
@@ -331,6 +344,11 @@ async function aoMudarItens(itens) {
     if (m?.papel !== "carta") continue;
     const antes = ultimaPos.get(it.id);
     if (antes && Math.hypot(antes.x - it.position.x, antes.y - it.position.y) < 1) continue;
+    // soltou a carta da mesa na bandeja da mão: vai pra mão de quem arrastou
+    if (it.position.y > B.y - 40 && it.position.x > B.x - 200 && it.position.x < B.x + B.w + 200) {
+      const por = it.lastModifiedUserId, para = por === meuId ? "escola" : st.vinc?.[por] ? por : null;
+      if (para) { enfileirar({ acao: "devolver", carta: m.carta, para }, true); continue; }
+    }
     let melhor = null, dist = 170;
     for (const s of ENCAIXES) { const p = naCena(st.ancora, s), d = Math.hypot(p.x - it.position.x, p.y - it.position.y); if (d < dist) { dist = d; melhor = s; } }
     if (melhor === "descJ" || melhor === "descE") { descartes.push(m.carta); continue; }
@@ -348,7 +366,7 @@ function enfileirar(p, deMestre) {
 }
 
 export async function iniciar(_OBR, _SDK) {
-  OBR = _OBR; SDK = _SDK;
+  OBR = _OBR; SDK = _SDK; meuId = await OBR.player.getId();
   const mestres = async () => new Set((await OBR.party.getPlayers()).filter((x) => x.role === "GM").map((x) => x.connectionId));
   const eu = await OBR.player.getConnectionId();
   OBR.broadcast.onMessage(CANAL, async (ev) => {

@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="pt-BR">
   <head><meta charset="utf-8" /><title>Tribunal (fundo)</title></head>
   <body>
@@ -6,7 +6,7 @@
       // Roda pra todo mundo: menus de botão direito, avisos e a janela da mão.
       // No mestre, também liga o motor (que mexe no estado e nos itens).
       import OBR, * as SDK from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-      const V = "7";
+      const V = "8";
       const { TAG, AVISO, POPOVER_MAO, pedir } = await import(`./comum.js?v=${V}`);
       const ico = (n) => new URL(`icones/${n}.svg`, location.href).href;
       let pronto = false;
@@ -55,28 +55,22 @@
           }, "GM");
           for (const m of ["arquivo", "alegacoes", "escola"]) await menu(`emb-${m}`, "Embaralhar", "embaralhar", [k("monte"), monte(m)], () => pedir(OBR, "embaralhar", { monte: m }), "GM", "B");
 
-          // ---------- janela da mão: abre sozinha quando o tribunal está montado
-          let aberta = false, fechadaPorMim = false;
-          const abrirMao = async (st) => {
-            const quer = !!(st?.ancora && st?.base) && !fechadaPorMim;
-            if (quer && !aberta) {
-              const w = await OBR.viewport.getWidth(), h = await OBR.viewport.getHeight();
-              await OBR.popover.open({
-                id: POPOVER_MAO, url: new URL(`mao.html?v=${V}`, location.href).href, width: Math.min(900, w - 40), height: 340,
-                anchorReference: "POSITION", anchorPosition: { left: Math.round(w / 2), top: h - 6 },
-                anchorOrigin: { horizontal: "CENTER", vertical: "BOTTOM" }, transformOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
-                disableClickAway: true, hidePaper: true, marginThreshold: 0,
-              });
-              aberta = true;
-            } else if (!quer && aberta) { await OBR.popover.close(POPOVER_MAO); aberta = false; }
+          // ---------- a mão: cartas locais na bandeja embaixo do tapete (só o dono vê)
+          try { await OBR.popover.close(POPOVER_MAO); } catch {} // some com a janela antiga, se ficou aberta
+          const { iniciarMao, irPraMao } = await import(`./maolocal.js?v=${V}`);
+          await iniciarMao(OBR, SDK);
+          OBR.broadcast.onMessage("futuropoke.tribunal/irPraMao", () => irPraMao(OBR));
+          const doLeque = (it) => it.metadata[TAG].carta;
+          const quemSou = async () => ((await OBR.player.getRole()) === "GM" ? "escola" : await OBR.player.getId());
+          const ampliarMao = async (it) => {
+            const st = (await OBR.scene.getMetadata())[TAG], id = doLeque(it); if (!st) return;
+            const url = new URL(`ver.html?id=${encodeURIComponent(id)}&u=${encodeURIComponent(urlFrenteMao(st, id))}&t=${encodeURIComponent(st.textos?.[id] ?? "")}`, location.href).href;
+            OBR.modal.open({ id: "futuropoke.tribunal/ver", url, width: 440, height: 616 });
           };
-          const ver = async () => { if (await OBR.scene.isReady()) await abrirMao((await OBR.scene.getMetadata())[TAG]); else if (aberta) { await OBR.popover.close(POPOVER_MAO); aberta = false; } };
-          OBR.scene.onReadyChange(() => ver().catch((e) => erro("mão", e)));
-          OBR.scene.onMetadataChange((m) => abrirMao(m[TAG]).catch((e) => erro("mão", e)));
-          // a própria janela pode pedir pra ser reaberta (ex.: depois de mudar o tamanho da tela)
-          OBR.broadcast.onMessage("futuropoke.tribunal/reabrir", async () => { fechadaPorMim = false; await OBR.popover.close(POPOVER_MAO); aberta = false; await ver(); });
-          OBR.broadcast.onMessage("futuropoke.tribunal/fechar", async () => { fechadaPorMim = true; await OBR.popover.close(POPOVER_MAO); aberta = false; });
-          await ver();
+          const { urlFrente: urlFrenteMao } = await import(`./comum.js?v=${V}`);
+          await menu("mao-ampliar", "Ampliar", "icone", [k("maoLocal")], ampliarMao);
+          await menu("mao-virada", "Jogar virada", "virar", [k("maoLocal")], async (it) => pedir(OBR, "jogar", { carta: doLeque(it), de: await quemSou(), face: false }), "GM");
+          await menu("mao-descartar", "Descartar da mão", "descarte", [k("maoLocal")], async (it) => pedir(OBR, "descartarMao", { carta: doLeque(it), de: await quemSou() }));
         } catch (e) { erro("início", e); }
       });
     </script>
