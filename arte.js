@@ -1,10 +1,10 @@
 // Tribunal: gera as artes (cartas, versos, tapete e sala) como SVG -> webp e envia pro GitHub.
 // Roda no navegador do mestre, pela ponte (precisa da chave do GitHub salva no Claude Bridge).
-import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=14";
-import { MESA_SLOTS, SALA, TAPETE, CONTADORES_SALA, BANDEJA, GUIA, BOTAO } from "./layout.js?v=14";
+import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=15";
+import { MESA_SLOTS, SALA, TAPETE, FAIXA, CONTADORES_SALA, BANDEJA, GUIA, BOTAO } from "./layout.js?v=15";
 const BANDEJA_ARTE = { W: TAPETE.W, H: BANDEJA.h };
-import { bandejaId } from "./comum.js?v=14";
-import { logo } from "./logo.js?v=14";
+import { bandejaId, QUESTAO } from "./comum.js?v=15";
+import { logo } from "./logo.js?v=15";
 
 const FONTES_Q = "family=Cinzel:wght@600;800&family=Teko:wght@600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&family=Caveat:wght@600&family=Bangers&family=Protest+Revolution";
 let CSS_FONTES = null;
@@ -59,7 +59,7 @@ const doc = (w, h, corpo, defs = "") => `<svg xmlns="http://www.w3.org/2000/svg"
 
 // ---------- padrões comuns
 const OURO = `<linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6df96"/><stop offset=".5" stop-color="#d1a445"/><stop offset="1" stop-color="#8a6420"/></linearGradient>`;
-const GUILL = `<pattern id="guil" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="30" r="14" fill="none" stroke="#8a6a3a" stroke-opacity=".16" stroke-width="1.2"/><circle cx="12" cy="-6" r="14" fill="none" stroke="#8a6a3a" stroke-opacity=".16" stroke-width="1.2"/><circle cx="0" cy="12" r="10" fill="none" stroke="#8a6a3a" stroke-opacity=".1" stroke-width="1"/><circle cx="24" cy="12" r="10" fill="none" stroke="#8a6a3a" stroke-opacity=".1" stroke-width="1"/></pattern>`;
+const GUILL = `<pattern id="guil" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="30" r="15" fill="none" stroke="#8a6a3a" stroke-opacity=".16" stroke-width="1.2"/><circle cx="12" cy="-6" r="15" fill="none" stroke="#8a6a3a" stroke-opacity=".16" stroke-width="1.2"/><circle cx="0" cy="12" r="10" fill="none" stroke="#8a6a3a" stroke-opacity=".1" stroke-width="1"/><circle cx="24" cy="12" r="10" fill="none" stroke="#8a6a3a" stroke-opacity=".1" stroke-width="1"/></pattern>`;
 const SOMBRA = `<filter id="sb" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter>`;
 
 // ---------- frentes
@@ -231,9 +231,9 @@ async function tapete() {
   ].join("");
   const bal = `<g transform="translate(780 400) scale(2.4)" opacity=".1" fill="none" stroke="#f6df96" stroke-width="6" stroke-linecap="round"><path d="M0 -60 v110 M-50 -40 h100 M-30 60 h60"/><path d="M-50 -40 l-24 46 h48z M50 -40 l-24 46 h48z" stroke-linejoin="round"/></g>`;
   const corpo = `<rect width="${W}" height="${H}" rx="24" fill="#0b1330"/>
-    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="url(#reg)"/>
-    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="url(#vin)"/>
-    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="none" stroke="url(#ouro)" stroke-width="6"/>
+    <rect x="15" y="15" width="${W - 28}" height="${H - 28}" rx="16" fill="url(#reg)"/>
+    <rect x="15" y="15" width="${W - 28}" height="${H - 28}" rx="16" fill="url(#vin)"/>
+    <rect x="15" y="15" width="${W - 28}" height="${H - 28}" rx="16" fill="none" stroke="url(#ouro)" stroke-width="6"/>
     <rect x="28" y="28" width="${W - 56}" height="${H - 56}" rx="10" fill="none" stroke="#f6df96" stroke-opacity=".5" stroke-width="2"/>
     <rect x="428" y="66" width="704" height="${H - 96}" rx="12" fill="#0b1330" fill-opacity=".45" stroke="#f6df96" stroke-opacity=".3" stroke-width="2"/>
     ${bal}${casas}${rot}
@@ -306,9 +306,9 @@ async function guia(id) {
     y += passo;
   }
   const corpo = `<rect width="${W}" height="${H}" rx="24" fill="#0b1330"/>
-    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="url(#reg)"/>
-    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="#0b1330" fill-opacity=".62"/>
-    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="none" stroke="url(#ouro)" stroke-width="6"/>
+    <rect x="15" y="15" width="${W - 28}" height="${H - 28}" rx="16" fill="url(#reg)"/>
+    <rect x="15" y="15" width="${W - 28}" height="${H - 28}" rx="16" fill="#0b1330" fill-opacity=".62"/>
+    <rect x="15" y="15" width="${W - 28}" height="${H - 28}" rx="16" fill="none" stroke="url(#ouro)" stroke-width="6"/>
     ${linhas.join("")}
     <rect x="30" y="${base + 6}" width="${W - 60}" height="54" rx="10" fill="#d9b45a"/>
     <text x="${W / 2}" y="${base + 30}" text-anchor="middle" font-family="Teko" font-weight="600" font-size="24" letter-spacing="1.5" fill="#121a3d">${esc(R.pe[0])}</text>
@@ -324,9 +324,9 @@ async function bandeja(dono) {
   const titulo = escola ? "Mão da Escola" : `Mão ${/a$/i.test(dono) ? "da" : "do"} ${dono}`;
   const mao = await icone("game-icons:poker-hand", cor);
   const corpo = `<rect width="${W}" height="${H}" rx="22" fill="#0b1330"/>
-    <rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="14" fill="url(#reg)"/>
-    <rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="14" fill="url(#vin)"/>
-    <rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="14" fill="none" stroke="url(#ouro)" stroke-width="5"/>
+    <rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="15" fill="url(#reg)"/>
+    <rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="15" fill="url(#vin)"/>
+    <rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="15" fill="none" stroke="url(#ouro)" stroke-width="5"/>
     <rect x="24" y="24" width="${W - 48}" height="${H - 48}" rx="9" fill="none" stroke="#f6df96" stroke-opacity=".45" stroke-width="2"/>
     <path d="M60 ${H - 34} H${W - 60}" stroke="${cor}" stroke-opacity=".18" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
     ${escola ? `<image href="${mao}" x="${W - 261}" y="${H / 2 - 20}" width="92" height="92" opacity=".22"/>` : ""}
@@ -382,6 +382,14 @@ async function sala() {
   <radialGradient id="vin" cx=".5" cy=".48" r=".72"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#050203" stop-opacity=".5"/></radialGradient>`;
   return doc(W, H, corpo, defs);
 }
+// ---------- a questão do ponto, em cima da sala: igual à faixa que passa na tela (cena.html)
+function faixaPonto(n) {
+  const { W, H } = FAIXA, t = `Questão ${n}: ${QUESTAO[n]}`, fio = (y) => `<rect x="0" y="${y}" width="${W}" height="3" fill="url(#fio)"/>`;
+  return doc(W, H, `<rect width="${W}" height="${H}" fill="url(#fx)"/>${fio(0)}${fio(H - 3)}
+    <g font-family="Playfair Display" font-style="italic" font-weight="800" font-size="68" text-anchor="middle"><text x="${W / 2 + 4}" y="${H / 2 + 25}" fill="#0b1330">${esc(t)}</text><text x="${W / 2}" y="${H / 2 + 21}" fill="#fff">${esc(t)}</text></g>`,
+    `<linearGradient id="fx"><stop offset="0" stop-color="#0b1330" stop-opacity="0"/><stop offset=".14" stop-color="#0b1330"/><stop offset=".5" stop-color="#2a3b80"/><stop offset=".86" stop-color="#0b1330"/><stop offset="1" stop-color="#0b1330" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fio"><stop offset=".04" stop-color="#d9b45a" stop-opacity="0"/><stop offset=".3" stop-color="#d9b45a"/><stop offset=".5" stop-color="#f6df96"/><stop offset=".7" stop-color="#d9b45a"/><stop offset=".96" stop-color="#d9b45a" stop-opacity="0"/></linearGradient>`);
+}
 // ---------- tudo: monta a lista, renderiza e envia (num commit só)
 export async function gerarTudo({ enviar = true, pasta = "tribunal/v1", soIds = null } = {}) {
   await fontes();
@@ -392,6 +400,7 @@ export async function gerarTudo({ enviar = true, pasta = "tribunal/v1", soIds = 
   lista.push({ id: "tapete", svg: tapete, w: TAPETE.W, h: TAPETE.H });
   for (const g of Object.keys(REGRAS)) lista.push({ id: g, svg: () => guia(g), w: GUIA.W, h: GUIA.H });
   lista.push({ id: "sala", svg: sala, w: SALA.W, h: SALA.H });
+  for (const n of Object.keys(QUESTAO)) lista.push({ id: `faixa-${n}`, svg: async () => faixaPonto(n), w: FAIXA.W, h: FAIXA.H });
   for (const g of Object.keys(PIP_COR)) lista.push({ id: `pip-${g}`, svg: async () => pip(g), w: 64, h: 64 });
   for (const d of BANDEJA_DONOS()) lista.push({ id: bandejaId(d), svg: () => bandeja(d), w: BANDEJA_ARTE.W, h: BANDEJA_ARTE.H });
   for (const b of BOTOES_IDS) lista.push({ id: `btn-${b}`, svg: async () => botaoArte(b), w: BOTAO.W, h: BOTAO.H });

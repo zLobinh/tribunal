@@ -1,7 +1,7 @@
 // Tribunal: mostra os avisos do motor como cena por cima da tela (cena.html), no lugar do aviso do Owlbear.
 // Roda no fundo de TODO MUNDO. A tela só existe enquanto tem algo pra mostrar, e os cliques passam por ela.
 // Se ela não abrir ou alguém fechar com Esc, nada se perde: reabre e, se continuar falhando, usa o aviso comum.
-import { AVISO } from "./comum.js?v=14";
+import { AVISO } from "./comum.js?v=15";
 
 const ID = "futuropoke.tribunal/cena";
 export const PALCO = "futuropoke.tribunal/palco", RESPOSTA = "futuropoke.tribunal/palco-r";

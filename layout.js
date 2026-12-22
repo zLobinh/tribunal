@@ -7,7 +7,9 @@ export const CONTADORES_SALA = {  // posições medidas projetando os soquetes 3
   placar: { rx: 8, ry: 8, pos: [[524.5, 189.8], [524.5, 217.8], [524.5, 245.9]] },
   paciencia: { rx: 8, ry: 8, pos: [[1029.8, 189.8], [1029.8, 217.8], [1029.8, 245.9]] },
   preparo: { rx: 10, ry: 2.6, pos: [[467.3, 416.8], [511.1, 416.8], [554.8, 416.8]] },
-};export const TAPETE = { W: 1560, H: 650, dy: 690 }; // o tapete fica logo abaixo da sala
+};
+export const TAPETE = { W: 1560, H: 650, dy: 690 }; // o tapete fica logo abaixo da sala
+export const FAIXA = { W: 1560, H: 120, dy: -135 };  // a questão do ponto, em cima da sala
 // centro de cada casa do tapete (relativo ao canto do tapete)
 export const MESA_SLOTS = {
   arquivo: { x: 125, y: 230 }, abertura: { x: 305, y: 230 },
@@ -29,8 +31,10 @@ export const bandeja = (ancora, i = 0) => ({ x: ancora.x, y: ancora.y + (TAPETE.
 export const BOTAO = { W: 300, H: 120 };
 export const BOTOES = { protesto: { x: 225, y: 178, w: 380 }, miles: { x: 1335, y: 178, w: 380 }, aceito: { x: 1340, y: 124, w: 250 }, negado: { x: 1340, y: 222, w: 250 } };
 export const LADO_BOTAO = 430;
+// quem está ligado a um personagem e na sala agora (st.fora: ligados que saíram; a mão deles fica guardada, fora do mapa)
+export const ligados = (st) => Object.keys(st?.vinc ?? {}).filter((pid) => !st.fora?.includes(pid));
 // as mãos que o mestre vê, na ordem das linhas
-export const donosDoMestre = (st) => ["escola", ...Object.keys(st?.vinc ?? {})];
+export const donosDoMestre = (st) => ["escola", ...ligados(st)];
 // em que linha da bandeja caiu um ponto (ou -1)
 export function linhaEm(ancora, p, n) {
   const B0 = bandeja(ancora, 0);

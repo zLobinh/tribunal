@@ -1,10 +1,10 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha } from "./cartas.js?v=14";
-import { avisoDe } from "./quadro.js?v=14";
-import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=14";
-import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora } from "./golpes.js?v=14";
-import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=14";
+import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha } from "./cartas.js?v=15";
+import { avisoDe } from "./quadro.js?v=15";
+import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO } from "./comum.js?v=15";
+import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora } from "./golpes.js?v=15";
+import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm } from "./layout.js?v=15";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -13,7 +13,7 @@ const ler = async () => (await OBR.scene.getMetadata())[TAG] ?? null;
 // cena: como o aviso aparece por cima da tela (cena.html): { t: "grito" | "fala" | "faixa" | "prova", ... }. Sem cena = recado pequeno.
 const avisar = (txt, tipo = "DEFAULT", para = "ALL", cena = undefined) => OBR.broadcast.sendMessage(AVISO, { txt, tipo, ...(cena ? { cena } : {}) }, { destination: para });
 const fala = (st, id, nome, extra = {}) => ({ t: "fala", nome, lado: "vulto", retrato: "vulto", titulo: carta(id).nome, txt: carta(id).texto, img: urlFrente(st, id), ...extra });
-const VULTO = "Dr. Vulto", QUESTAO = { 1: "Houve negligência?", 2: "Quem matou o Bronzor?", 3: "A licença da Lyra" };
+const VULTO = "Dr. Vulto";
 const rostoDe = (st, pid) => (PERSONAGENS.includes(st.vinc?.[pid]) ? st.vinc[pid].toLowerCase() : undefined);
 const juiz = (txt, sub, bom) => ({ t: "grito", txt, sub, lado: bom ? "juiz" : "ruim" });
 const alega = (st, id) => avisar(`A escola alega: ${carta(id).nome}! ${carta(id).texto}`, "WARNING", "ALL", fala(st, id, VULTO));
@@ -87,6 +87,38 @@ function trocarProvas(st, n) {
   st.maos.escola = (st.maos.escola ?? []).filter(serve);
   st.montes.escola = embaralhar(CARTAS.map((k) => k.id).filter((id) => serve(id) && !st.maos.escola.includes(id)));
 }
+// ---------- a mão é do personagem, não da conexão: quem sai e volta pode chegar com outro código
+const donosDe = (st, pers, menos) => Object.keys(st.vinc).filter((x) => x !== menos && st.vinc[x] === pers).sort((a, b) => (st.maos[b]?.length ?? 0) - (st.maos[a]?.length ?? 0));
+// desliga o jogador e devolve as cartas pros montes (a carta escrita por ele sai: ENTREGAR "ELA MUDOU" dá de novo)
+function soltarMao(st, pid) {
+  const m = st.maos[pid] ?? [];
+  st.montes.jogadores.unshift(...m.filter(doBaralho)); st.montes.arquivo.unshift(...m.filter((id) => carta(id)?.tipo === "arquivo"));
+  if (st.bolso?.quem === pid) { st.montes.arquivo.unshift(...st.bolso.ids); delete st.bolso; }
+  if (st.protesto?.lado === "rangers" && st.protesto.quem === pid) delete st.protesto;
+  if (st.depo?.perguntou) st.depo.perguntou = st.depo.perguntou.filter((x) => x !== pid);
+  delete st.maos[pid]; delete st.vinc[pid];
+}
+// o personagem de "de" vai pra "para", com a mão. Se "para" já tinha um personagem, os dois trocam
+function passarMao(st, de, para) {
+  const pers = st.vinc[para], mao = st.maos[de] ?? [], outra = st.maos[para] ?? [], vira = (x) => (x === de ? para : x === para ? de : x);
+  st.vinc[para] = st.vinc[de];
+  if (pers) { st.maos[para] = mao; st.vinc[de] = pers; st.maos[de] = outra; }
+  else { st.maos[para] = [...mao, ...outra]; delete st.vinc[de]; delete st.maos[de]; }
+  if (st.bolso) st.bolso.quem = vira(st.bolso.quem);
+  if (st.protesto?.lado === "rangers") st.protesto.quem = vira(st.protesto.quem);
+  if (st.depo?.perguntou) st.depo.perguntou = st.depo.perguntou.map(vira);
+}
+// quem está ligado mas saiu da sala. Devolve se mudou alguma coisa
+async function verPresenca(st, avisa = false) {
+  const antes = JSON.stringify([st.fora ?? [], st.vinc]), jaFora = st.fora ?? [];
+  const na = new Set([meuId, ...(await OBR.party.getPlayers()).map((x) => x.id)]);
+  // dois ligados ao mesmo personagem (sobra das versões antigas): fica quem está na sala
+  for (const pid of Object.keys(st.vinc)) if (!na.has(pid) && donosDe(st, st.vinc[pid], pid).some((x) => na.has(x))) soltarMao(st, pid);
+  st.fora = Object.keys(st.vinc).filter((pid) => !na.has(pid));
+  if (st.ponto) for (const pid of jaFora) if (na.has(pid) && st.vinc[pid]) completar(st, "jogadores", pid); // voltou: completa a mão
+  if (avisa) for (const pid of st.fora) if (!jaFora.includes(pid)) avisar(`${nomeDe(st, pid)} saiu da sala. A mão ficou guardada: em QUEM É QUEM, dá pra passar pra outra pessoa.`, "INFO", "LOCAL");
+  return JSON.stringify([st.fora, st.vinc]) !== antes;
+}
 // ---------- o Vulto joga sozinho
 const verAviso = (id) => { const b = avisoDe(carta(id)?.nome); if (b) avisar(`Só você vê: ${b}`, "INFO", "LOCAL"); };
 const temAlgum = (a, b) => a.some((x) => b.includes(x));
@@ -107,7 +139,7 @@ function comecarAlegacao(st, id) {
   if (!(TRUQUE_EM[st.ponto] ?? []).includes(st.nAleg)) return;
   const t = st.montes.truques.pop(); if (!t) return;
   st.mesa[t] = { face: true, pos: naCena(st.ancora, "truqueNaMesa") };
-  if (t === "t1") for (const pid of Object.keys(st.vinc)) {
+  if (t === "t1") for (const pid of ligados(st)) {
     const m = st.maos[pid] ?? [], leva = m.filter(doBaralho);       // as cartas escritas pelos jogadores ficam
     if (leva.length) { const c = embaralhar(leva)[0]; m.splice(m.indexOf(c), 1); st.montes.descJ.push(c); }
   }
@@ -238,7 +270,7 @@ export const CONTADORES = {
   paciencia: { max: 3, r: 20, cor: "#ff5a3c", nome: "Paciência do juiz", ...CONTADORES_SALA.paciencia },
   preparo: { max: 3, r: 20, cor: "#a6d77a", nome: "Preparo", ...CONTADORES_SALA.preparo },
 };
-const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "largarProtesto", "fecharDepo", "usarAutos"]);
+const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "presenca", "faixa", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "largarProtesto", "fecharDepo", "usarAutos"]);
 async function executar(p, deMestre) {
   if (SO_MESTRE.has(p.acao) && !deMestre) return;
   let st = await ler();
@@ -251,18 +283,27 @@ async function executar(p, deMestre) {
     case "desmontar": st.ancora = null; break;
     case "preparar": st = estadoNovo(st); avisar("Tribunal: baralhos embaralhados e mãos vazias."); break;
     case "vincular": {
-      if (p.pers) { st.vinc[p.pid] = p.pers; st.maos[p.pid] ??= []; }
-      else { delete st.vinc[p.pid]; const m = st.maos[p.pid] ?? []; st.montes.jogadores.unshift(...m); delete st.maos[p.pid]; }
+      if (!p.pers) soltarMao(st, p.pid);
+      else if (st.vinc[p.pid] !== p.pers) {
+        // a mão é do personagem: se ele já era de alguém, a mão vem junto
+        const outros = donosDe(st, p.pers, p.pid);
+        if (outros.length) { passarMao(st, outros[0], p.pid); outros.slice(1).forEach((x) => soltarMao(st, x)); }
+        else { st.vinc[p.pid] = p.pers; st.maos[p.pid] ??= []; }
+      }
+      await verPresenca(st);
       break;
     }
+    case "faixa": if (!st.ponto || st.faixa === st.ponto) return; st.faixa = st.ponto; break;
+    case "presenca": if (!(await verPresenca(st, p.avisa))) return; break;
     case "texto": if (p.txt?.trim()) st.textos[p.id] = p.txt.trim(); else delete st.textos[p.id]; break;
     case "iniciarPonto": {
       const n = p.n; recesso(st);
+      delete st.faixa; setTimeout(() => enfileirar({ acao: "faixa" }, true), 6000); // a faixa passa na tela de todos e depois fica em cima da sala
       st.montes.alegacoes = alegacoesDoPonto(n);
       st.ponto = n; st.nAleg = 0; st.retrucas = 0; st.semRetruca = false; st.ultimaE = null; delete st.usadas; delete st.depo; st.depos = {};
       st.cont = { ...(st.cont ?? { placar: 0 }), paciencia: 3, preparo: 3 };  // os dois são por ponto
       trocarProvas(st, n);
-      for (const pid of Object.keys(st.vinc)) completar(st, "jogadores", pid);
+      for (const pid of ligados(st)) completar(st, "jogadores", pid);
       completar(st, "escola", "escola");
       const ab = st.montes.arquivo.pop();
       if (ab) st.mesa[ab] = { face: true, pos: naCena(st.ancora, "abertura") };
@@ -482,6 +523,11 @@ async function sincronizarUmaVez(st) {
     if (!ja) novos.push(await imagem(url, W * 2, H * 2, W * ESCALA, { pos, offset: { x: 0, y: 0 }, layer: "MAP", locked: true, nome: id === "sala" ? "Tribunal: sala" : "Tribunal: tapete", meta: meta({ papel: "fundo", id }), z: -1 }));
     else if (ja.image.url !== url || ja.position.x !== pos.x || ja.position.y !== pos.y) muda.set(ja.id, { url, pos });
   }
+  // a questão do ponto, em cima da sala
+  const fx = por((m) => m.papel === "faixa"), urlFx = `${st.base}faixa-${st.faixa}.webp`, posFx = { x: A.x, y: A.y + FAIXA.dy * ESCALA };
+  if (!st.faixa) apagar.push(...fx.map((i) => i.id));
+  else if (!fx[0]) novos.push(await imagem(urlFx, FAIXA.W * 2, FAIXA.H * 2, FAIXA.W * ESCALA, { pos: posFx, offset: { x: 0, y: 0 }, layer: "MAP", locked: true, nome: "Tribunal: questão do ponto", meta: meta({ papel: "faixa" }), z: -1 }));
+  else if (fx[0].image.url !== urlFx || fx[0].position.x !== posFx.x || fx[0].position.y !== posFx.y) muda.set(fx[0].id, { url: urlFx, pos: posFx });
   // quadros de regras, à esquerda
   for (const [id, { dx, dy }] of Object.entries(GUIAS)) {
     const ja = por((m) => m.papel === "fundo" && m.id === id)[0], url = `${st.base}${id}.webp`, pos = { x: A.x + dx * ESCALA, y: A.y + dy * ESCALA };
@@ -615,8 +661,11 @@ export async function iniciar(_OBR, _SDK) {
     enfileirar(ev.data, deMestre);
   });
   OBR.scene.items.onChange((its) => { fila = fila.then(() => aoMudarItens(its)).catch((e) => console.error("[tribunal] encaixe", e)); });
+  // entrou ou saiu alguém: espera 4 s, porque uma queda rápida de internet também parece saída
+  let relogio = 0; const presenca = (avisa) => { clearTimeout(relogio); relogio = setTimeout(() => enfileirar({ acao: "presenca", avisa }, true), 4000); };
+  OBR.party.onChange(() => presenca(true));
   // a sala pode abrir sem cena, ou a cena pode demorar: só lê quando ela estiver pronta
-  const comecar = () => { fila = fila.then(async () => { if (!(await OBR.scene.isReady())) return; const st = await ler(); if (!st) return; if (st.base !== BASE) { st.base = BASE; tirarVelhas(st); await OBR.scene.setMetadata({ [TAG]: st }); } await sincronizar(st); }).catch((e) => console.error("[tribunal] início", e)); };
-  OBR.scene.onReadyChange((pronta) => { ultimaPos.clear(); if (pronta) comecar(); });
-  comecar();
+  const comecar = () => { fila = fila.then(async () => { if (!(await OBR.scene.isReady())) return; const st = await ler(); if (!st) return; if (st.base !== BASE || (st.ponto && st.faixa !== st.ponto)) { st.base = BASE; if (st.ponto) st.faixa = st.ponto; tirarVelhas(st); await OBR.scene.setMetadata({ [TAG]: st }); } await sincronizar(st); }).catch((e) => console.error("[tribunal] início", e)); };
+  OBR.scene.onReadyChange((pronta) => { ultimaPos.clear(); if (pronta) { comecar(); presenca(false); } });
+  comecar(); presenca(false);
 }

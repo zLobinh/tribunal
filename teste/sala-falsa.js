@@ -3,13 +3,14 @@ export const TAG = "futuropoke/tribunal";
 let nid = 0;
 const copia = (x) => structuredClone(x);
 export function criarSala(pessoas) {
-  const cena = { meta: {}, itens: [], ouvM: [], ouvI: [] }, canais = [], S = { cena, clientes: {}, modais: [], avisos: [], erros: [] };
+  const cena = { meta: {}, itens: [], ouvM: [], ouvI: [] }, canais = [], fora = new Set(), ouvG = [], S = { cena, clientes: {}, modais: [], avisos: [], erros: [] };
   const lista = (a, ouvir) => ({
     getItems: async (f) => { const r = copia(a()); return Array.isArray(f) ? r.filter((i) => f.includes(i.id)) : r.filter(f ?? (() => true)); },
     addItems: async (n) => { a().push(...copia(n)); ouvir(); },
     deleteItems: async (ids) => { const l = a(); for (let i = l.length - 1; i >= 0; i--) if (ids.includes(l[i].id)) l.splice(i, 1); ouvir(); },
     updateItems: async (ids, f) => { f(a().filter((i) => (Array.isArray(ids) ? ids.includes(i.id) : ids(i)))); ouvir(); },
   });
+  S.sair = (id) => { fora.add(id); ouvG.forEach((f) => f([])); }; S.entrar = (id) => { fora.delete(id); ouvG.forEach((f) => f([])); };
   for (const p of pessoas) {
     const c = (S.clientes[p.id] = { ...p, locais: [], sel: [], ouvL: [], ouvP: [], menus: [] });
     const eu = () => ({ id: p.id, name: p.name, role: p.role, connectionId: "c-" + p.id, selection: [...c.sel] });
@@ -17,7 +18,7 @@ export function criarSala(pessoas) {
     c.OBR = {
       onReady: (f) => setTimeout(f, 0),
       player: { getId: async () => p.id, getRole: async () => p.role, getConnectionId: async () => "c-" + p.id, getSelection: async () => c.sel, onChange: (f) => { c.ouvP.push(f); return () => {}; }, deselect: async () => c.selecionar([]) },
-      party: { getPlayers: async () => pessoas.filter((x) => x.id !== p.id).map((x) => ({ ...x, connectionId: "c-" + x.id })), onChange: () => {} },
+      party: { getPlayers: async () => pessoas.filter((x) => x.id !== p.id && !fora.has(x.id)).map((x) => ({ ...x, connectionId: "c-" + x.id })), onChange: (f) => { ouvG.push(f); } },
       room: { getPermissions: async () => ["PROP_UPDATE"], onPermissionsChange: () => {} },
       notification: { show: (t) => S.avisos.push(`(comum ${p.id}) ${t}`) },
       contextMenu: { create: async (m) => c.menus.push(m) }, popover: { close: async () => {} },

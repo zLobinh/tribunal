@@ -5,7 +5,7 @@
 <script type="module">
 // Mestre e jogadores rodando o fundo.html de verdade numa sala falsa. A tela mostra o que o cliente "?ve=" enxerga.
 import { criarSala, TAG } from "./sala-falsa.js";
-const P = [{ id: "gm", name: "Mestre", role: "GM" }, { id: "p1", name: "Ana", role: "PLAYER" }, { id: "p2", name: "Beto", role: "PLAYER" }];
+const P = [{ id: "gm", name: "Mestre", role: "GM" }, { id: "p1", name: "Ana", role: "PLAYER" }, { id: "p2", name: "Beto", role: "PLAYER" }, { id: "p3", name: "Ana de novo", role: "PLAYER" }];
 const S = (window.__sala = criarSala(P)), raiz = new URL("/", location.href).href;
 S.ve = new URL(location.href).searchParams.get("ve") ?? "p1";
 const mapa = `<script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm":"${raiz}teste/sdk-falso.js"}}<\/script>`;
@@ -30,9 +30,9 @@ S.desenhar = () => { // o mapa, bem simples: só as imagens
     const g = document.createElement("img"), k = 150 / i.grid.dpi; g.src = i.image.url;
     g.style.cssText = `left:${i.position.x - i.grid.offset.x * k}px;top:${i.position.y - i.grid.offset.y * k * i.scale.y}px;width:${i.image.width * k}px;height:${i.image.height * k * i.scale.y}px`; m.append(g);
   }
-  const x0 = 3 * 540 * 2, W = x0 + 1560 * 2, z = Math.min(innerWidth / W, innerHeight / 3400); m.style.transform = `scale(${z}) translate(${x0}px,0)`;
+  const x0 = 3 * 540 * 2, W = x0 + 1560 * 2, z = Math.min(innerWidth / W, innerHeight / 3400); m.style.transform = `scale(${z}) translate(${x0}px,280px)`;
 };
-const { estadoNovo } = await import("/motor.js?v=14");
+const { estadoNovo } = await import("/motor.js?v=15");
 S.cena.meta[TAG] = estadoNovo({ ancora: { x: 0, y: 0 }, vinc: { p1: "Lyra", p2: "Noah" } });
 for (const p of P) await janela(p.id, "fundo.html", "fundo");
 S.pronta = true;

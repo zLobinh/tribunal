@@ -21,8 +21,8 @@
 <main id="m"></main>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = new URL(location.href).searchParams.get("v") ?? "14";
-const { TAG, BASE, pedir, urlFrente } = await import(`./comum.js?v=${V}`), { GOLPES, impede } = await import(`./golpes.js?v=${V}`), { carta } = await import(`./cartas.js?v=${V}`);
+const V = new URL(location.href).searchParams.get("v") ?? "15";
+const { TAG, BASE, pedir, urlFrente } = await import(`./comum.js?v=${V}`), { GOLPES, impede } = await import(`./golpes.js?v=${V}`), { carta } = await import(`./cartas.js?v=${V}`), { ligados } = await import(`./layout.js?v=${V}`);
 const m = document.getElementById("m"), fechar = () => OBR.modal.close("futuropoke.tribunal/miles");
 document.getElementById("foto").src = `${BASE}rosto-miles.webp`;
 let eu, gm, st, para = null;
@@ -40,8 +40,8 @@ function desenhar() {
 // Prova do bolso: 2 cartas do Arquivo, escolhe 1 e quem recebe
 function escolher() {
   const p = document.createElement("p"); p.textContent = "O Miles tirou isto do bolso. Escolha pra quem vai e clique na prova que fica. A outra volta pro Arquivo.";
-  const s = document.createElement("select"); for (const [pid, n] of Object.entries(st.vinc ?? {})) { const o = document.createElement("option"); o.value = pid; o.textContent = pid === eu ? `${n} (você)` : n; s.append(o); }
-  s.value = para ?? (st.vinc?.[st.bolso.quem] ? st.bolso.quem : Object.keys(st.vinc ?? {})[0] ?? ""); s.onchange = () => (para = s.value); s.setAttribute("aria-label", "Quem recebe");
+  const s = document.createElement("select"); for (const pid of ligados(st)) { const n = st.vinc[pid], o = document.createElement("option"); o.value = pid; o.textContent = pid === eu ? `${n} (você)` : n; s.append(o); }
+  s.value = para ?? (st.vinc?.[st.bolso.quem] ? st.bolso.quem : ligados(st)[0] ?? ""); s.onchange = () => (para = s.value); s.setAttribute("aria-label", "Quem recebe");
   const z = document.createElement("div"); z.id = "cartas";
   for (const id of st.bolso.ids) { const b = document.createElement("button"), i = new Image(); i.src = urlFrente(st, id); i.alt = carta(id).nome; b.append(i); b.onclick = async () => { await pedir(OBR, "bolsoFica", { carta: id, para: s.value }); fechar(); }; z.append(b); }
   m.append(p, s, z);

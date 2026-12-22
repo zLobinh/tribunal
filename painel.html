@@ -70,7 +70,7 @@
     <p class="peq" style="margin:6px 0 0">No tapete: arraste um monte pra puxar a carta de cima. Arraste uma carta pra uma casa que ela encaixa, ou pro descarte. Botão direito numa carta: virar, pegar, descartar. Botão direito numa bolinha da sala: marcar.</p>
   </section>
   <section><h2>PLACAR E PACIÊNCIA</h2><div id="conts"></div></section>
-  <section><h2>QUEM É QUEM</h2><div id="vinc"></div><div class="peq">Ligue cada jogador da sala ao personagem dele. A mão é de quem está ligado.</div></section>
+  <section><h2>QUEM É QUEM</h2><div id="vinc"></div><div class="peq">Ligue cada jogador da sala ao personagem dele. A mão é do personagem: quem assume ele recebe as cartas. Se os dois já tinham personagem, eles trocam.</div></section>
   <section><h2>A PARTIDA</h2>
     <div class="linha"><button class="verde" data-p="1">INICIAR PONTO 1</button><button class="verde" data-p="2">PONTO 2</button><button class="verde" data-p="3">PONTO 3</button></div>
     <div class="peq">Iniciar um ponto: recolhe a mesa, tira as provas exclusivas do ponto anterior (até das mãos), põe as novas, monta a pilha de Alegações, cada jogador completa 3 cartas, o Vulto completa a dele, o Miles abre 1 carta do Arquivo, e a paciência e o Preparo voltam pra 3.</div>
@@ -105,14 +105,14 @@
 </div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "14");
+const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "15");
 const { TAG, pedir } = await import(`./comum.js?v=${V}`);
 const { PERSONAGENS, idMesa, CARTAS, TESTEMUNHAS, testemunha, carta } = await import(`./cartas.js?v=${V}`);
 const CONT = [["placar", "Placar dos Rangers", 3], ["paciencia", "Paciência do juiz", 3], ["preparo", "Preparo", 3]];
 const ALEGS = CARTAS.filter((k) => k.tipo === "alegacao");
 const { impede, impedeProtesto } = await import(`./golpes.js?v=${V}`);
 const abrirMiles = () => OBR.modal.open({ id: "futuropoke.tribunal/miles", url: new URL(`miles.html?v=${V}`, location.href).href, width: 540, height: 660 });
-const { ESCALA, SALA, TAPETE, GUIA } = await import(`./layout.js?v=${V}`);
+const { ESCALA, SALA, TAPETE, FAIXA, GUIA, ligados } = await import(`./layout.js?v=${V}`);
 const { lerFichas, salvarFichas, salvarVer, fichasSalvas, verSalvo, avisoDe, SINAL } = await import(`./quadro.js?v=${V}`);
 const $ = (s) => document.querySelector(s);
 let st = null, jogadores = [], euId = null;
@@ -168,7 +168,7 @@ function desenharDepo() {
   const t = testemunha(d.id), doVulto = d.lado === "vulto", pede = t.mentiras ?? 1;
   const tit = document.createElement("label"); tit.style.color = "#fff"; tit.textContent = `${t.nome} · ${doVulto ? "testemunha do Vulto" : "testemunha dos jogadores"}`;
   z.append(tit); if (t.fala) { const f = nota(`"${t.fala}"`); f.style.fontStyle = "italic"; z.append(f); }
-  const quem = Object.entries(st.vinc ?? {}).map(([pid, n]) => botao(n, d.perguntou.includes(pid) ? "on" : "", () => pedir(OBR, "perguntou", { pid })));
+  const quem = ligados(st).map((pid) => botao(st.vinc[pid], d.perguntou.includes(pid) ? "on" : "", () => pedir(OBR, "perguntou", { pid })));
   z.append(nota("Quem já perguntou (clique pra marcar):"), linhaDe(...(quem.length ? quem : [nota("ninguém ligado ainda")])));
   const pr = st.protesto, decide = (certo) => () => pedir(OBR, "protesto", { certo });
   if (!pr) z.append(linhaDe(botao("O VULTO PROTESTA", "", () => pedir(OBR, "protestar", { lado: "vulto" }), "1 por testemunha, se a pergunta fugiu do assunto. A cola do mestre diz quando ele protesta sempre.")));
@@ -233,15 +233,19 @@ function desenhar() {
   const v = $("#vinc"); v.innerHTML = "";
   for (const p of jogadores.filter((x) => x.role !== "GM")) {
     const l = document.createElement("div"); l.className = "linha";
-    l.innerHTML = `<label style="min-width:110px">${p.name}</label>`;
+    const nome = document.createElement("label"); nome.style.minWidth = "110px"; nome.textContent = p.name; l.append(nome);
     const s = document.createElement("select"); s.innerHTML = `<option value="">(ninguém)</option>` + PERSONAGENS.map((n) => `<option ${st?.vinc?.[p.id] === n ? "selected" : ""}>${n}</option>`).join("");
     s.onchange = () => pedir(OBR, "vincular", { pid: p.id, pers: s.value });
     l.append(s); v.append(l);
   }
   if (!v.children.length) v.innerHTML = `<div class="peq">Nenhum jogador na sala agora.</div>`;
+  for (const pid of st?.fora ?? []) {
+    const n = st.maos?.[pid]?.length ?? 0, t = nota(`${st.vinc[pid]} · fora da sala, ${n} ${n === 1 ? "carta guardada" : "cartas guardadas"}`); t.style.flex = "1";
+    v.append(linhaDe(t, botao("SOLTAR A MÃO", "", () => pedir(OBR, "vincular", { pid, pers: "" }), "Desliga quem saiu e devolve as cartas pro baralho")));
+  }
   // dar carta
   const para = $("#dPara"), atual = para.value;
-  para.innerHTML = Object.entries(st?.vinc ?? {}).map(([pid, n]) => `<option value="${pid}">${n}</option>`).join("") + `<option value="escola">Escola</option>`;
+  para.innerHTML = ligados(st).map((pid) => `<option value="${pid}">${st.vinc[pid]}</option>`).join("") + `<option value="escola">Escola</option>`;
   if (atual) para.value = atual;
   // textos das cartas da mesa (não redesenha enquanto alguém digita)
   if (!document.activeElement?.matches?.("textarea")) {
@@ -261,7 +265,8 @@ function desenhar() {
 $("#bMontar").onclick = async () => { const c = await centroDaTela(); pedir(OBR, "montar", { x: c.x - LARG / 2, y: c.y - ALT / 2 }); };
 $("#bIr").onclick = async () => {
   if (!st?.ancora) return;
-  await OBR.viewport.animateToBounds({ min: { x: st.ancora.x - LADO, y: st.ancora.y }, max: { x: st.ancora.x + LARG + LADO, y: st.ancora.y + ALT }, width: LARG + 2 * LADO, height: ALT, center: { x: st.ancora.x + LARG / 2, y: st.ancora.y + ALT / 2 } });
+  const topo = -FAIXA.dy * ESCALA; // a faixa da questão
+  await OBR.viewport.animateToBounds({ min: { x: st.ancora.x - LADO, y: st.ancora.y - topo }, max: { x: st.ancora.x + LARG + LADO, y: st.ancora.y + ALT }, width: LARG + 2 * LADO, height: ALT + topo, center: { x: st.ancora.x + LARG / 2, y: st.ancora.y + (ALT - topo) / 2 } });
 };
 $("#bTirar").onclick = () => pedir(OBR, "desmontar");
 document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => pedir(OBR, "iniciarPonto", { n: +b.dataset.p })));
