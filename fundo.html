@@ -7,7 +7,7 @@
       // No mestre, também liga o motor (que mexe no estado e nos itens).
       import OBR, * as SDK from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
       // a versão vem de versao.json, lido sem cache: assim uma atualização no GitHub chega sem esperar o cache do navegador
-      const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "15");
+      const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "16");
       const { TAG, POPOVER_MAO, pedir } = await import(`./comum.js?v=${V}`);
       // o painel pergunta que versão está rodando (responde uma vez por extensão instalada: duas respostas = instalada duas vezes)
       OBR.broadcast.onMessage("futuropoke.tribunal/versao?", () => OBR.broadcast.sendMessage("futuropoke.tribunal/versao", { V, origem: location.origin }, { destination: "LOCAL" }));
@@ -67,7 +67,7 @@
           try { await OBR.popover.close(POPOVER_MAO); } catch {} // some com a janela antiga, se ficou aberta
           const { iniciarMao, irPraMao, apertar } = await import(`./maolocal.js?v=${V}`);
           await iniciarMao(OBR, SDK);
-          if (papel === "GM") { const { iniciarQuadro } = await import(`./quadro.js?v=${V}`); await iniciarQuadro(OBR, SDK); } // o quadro que só o mestre vê
+          if (papel === "GM") { const { iniciarQuadro } = await import(`./quadro.js?v=${V}`); await iniciarQuadro(OBR, SDK); const { iniciarBotoes } = await import(`./botoes.js?v=${V}`); await iniciarBotoes(OBR, SDK); } // o quadro que só o mestre vê
           OBR.broadcast.onMessage("futuropoke.tribunal/irPraMao", () => irPraMao(OBR));
           const doLeque = (it) => it.metadata[TAG].carta;
           const donoDe = (it) => it.metadata[TAG].dono; // o mestre vê várias mãos: a própria carta diz de quem é

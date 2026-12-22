@@ -2,10 +2,10 @@
 // Roda no navegador de TODO MUNDO (fundo.html). As cartas da mão são itens LOCAIS: só quem olha vê.
 // O jogador vê a própria mão. O mestre vê a da escola e, abaixo, uma linha por jogador.
 // Arrastar uma carta da mão pra mesa = jogar. A volta (mesa -> mão) é tratada no motor, que vê quem arrastou.
-import { TAG, urlFrente, urlBandeja, pedir, nomeDe } from "./comum.js?v=15";
-import { carta } from "./cartas.js?v=15";
-import { GOLPES, impede, impedeProtesto } from "./golpes.js?v=15";
-import { ESCALA, CARTA, BOTAO, BOTOES, LADO_BOTAO, bandeja, donosDoMestre, linhaEm } from "./layout.js?v=15";
+import { TAG, urlFrente, urlBandeja, pedir, nomeDe } from "./comum.js?v=16";
+import { carta } from "./cartas.js?v=16";
+import { GOLPES, impede, impedeProtesto } from "./golpes.js?v=16";
+import { ESCALA, CARTA, BOTAO, BOTOES, LADO_BOTAO, QUADRO, bandeja, donosDoMestre, linhaEm } from "./layout.js?v=16";
 
 const PAPEL = "maoLocal";
 let OBR, SDK, eu = null, gm = false, st = null, pos = new Map(), pedidos = new Set(), fila = Promise.resolve();
@@ -48,7 +48,7 @@ export async function apertar(b) {
   if (b === "protesto") return pedir(OBR, "protestar", { lado: gm ? "vulto" : "rangers" });
   if (gm && (b === "aceito" || b === "negado")) return pedir(OBR, "protesto", { certo: b === "aceito" });
 }
-export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=15", document.baseURI).href, width: 540, height: 660 });
+export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=16", document.baseURI).href, width: 540, height: 660 });
 
 async function sincronizar() {
   const locais = await OBR.scene.local.getItems((i) => i.metadata?.[TAG]?.papel?.startsWith?.(PAPEL));
@@ -163,7 +163,7 @@ export async function iniciarMao(_OBR, _SDK) {
 // centraliza a câmera na própria mão (o mestre vê todas as linhas)
 export async function irPraMao(_OBR) {
   const m = (await _OBR.scene.getMetadata())[TAG]; if (!m?.ancora) return;
-  const n = (await _OBR.player.getRole()) === "GM" ? donosDoMestre(m).length : 1;
+  const mestre = (await _OBR.player.getRole()) === "GM", n = mestre ? donosDoMestre(m).length : 1, L = mestre ? (QUADRO.dx + QUADRO.W) * ESCALA : 0; // o mestre vê também os botões dele, à direita
   const A = bandeja(m.ancora, 0), Z = bandeja(m.ancora, n - 1), top = A.y - 400, bot = Z.y + Z.h;
-  await _OBR.viewport.animateToBounds({ min: { x: A.x, y: top }, max: { x: A.x + A.w, y: bot }, width: A.w, height: bot - top, center: { x: A.x + A.w / 2, y: (top + bot) / 2 } });
+  await _OBR.viewport.animateToBounds({ min: { x: A.x, y: top }, max: { x: A.x + (L || A.w), y: bot }, width: L || A.w, height: bot - top, center: { x: A.x + (L || A.w) / 2, y: (top + bot) / 2 } });
 }

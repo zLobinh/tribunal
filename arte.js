@@ -1,10 +1,10 @@
 // Tribunal: gera as artes (cartas, versos, tapete e sala) como SVG -> webp e envia pro GitHub.
 // Roda no navegador do mestre, pela ponte (precisa da chave do GitHub salva no Claude Bridge).
-import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=15";
-import { MESA_SLOTS, SALA, TAPETE, FAIXA, CONTADORES_SALA, BANDEJA, GUIA, BOTAO } from "./layout.js?v=15";
+import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=16";
+import { MESA_SLOTS, SALA, TAPETE, FAIXA, CONTADORES_SALA, BANDEJA, GUIA, BOTAO } from "./layout.js?v=16";
 const BANDEJA_ARTE = { W: TAPETE.W, H: BANDEJA.h };
-import { bandejaId, QUESTAO } from "./comum.js?v=15";
-import { logo } from "./logo.js?v=15";
+import { bandejaId, QUESTAO } from "./comum.js?v=16";
+import { logo } from "./logo.js?v=16";
 
 const FONTES_Q = "family=Cinzel:wght@600;800&family=Teko:wght@600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&family=Caveat:wght@600&family=Bangers&family=Protest+Revolution";
 let CSS_FONTES = null;
@@ -246,15 +246,16 @@ async function tapete() {
 // ---------- quadros de regras (à esquerda do tapete). Só o básico: o resto aparece durante o julgamento
 const REGRAS = {
   "guia-rodada": { titulo: "A Rodada", cor: "laranja", linhas: [
-    ["1", "#ff9a8a", "A ESCOLA ACUSA", "O Vulto põe uma Alegação na mesa. Respondam aos ícones dela."],
-    ["2", "#bfe3a3", "VOCÊS COBREM", "Joguem uma Prova do mesmo ícone e digam por que ela derruba a acusação. Dois ícones pedem duas cartas."],
-    ["3", "#ffc58a", "A ESCOLA RETRUCA", "Uma vez por Alegação, ela pode responder com o mesmo ícone. Aí vocês cobrem de novo."],
+    ["1", "#ff9a8a", "A ESCOLA ACUSA", "O Vulto põe uma Alegação na mesa."],
+    ["2", "#bfe3a3", "VOCÊS COBREM", "Joguem uma Prova do mesmo ícone e convençam o juiz. Dois ícones, duas cartas."],
+    ["game-icons:return-arrow", "#ff9a8a", "NÃO CONVENCEU?", "Faltou ligar a prova à acusação: ela volta pra sua mão e você passa a vez."],
+    ["3", "#ffc58a", "A ESCOLA RETRUCA", "Uma vez por Alegação, com o mesmo ícone. Aí vocês cobrem de novo."],
     ["4", "#bfe3a3", "VOCÊS ATACAM", "Joguem um Ataque. Sem o ícone que ele pede, a escola perde uma Alegação."],
-    ["!", "#ff5a3c", "NINGUÉM RESPONDEU?", "O juiz perde 1 de paciência. Se ela zerar, o ponto é da escola. Se as Alegações acabarem, é de vocês."],
-  ], pe: ["CADA UM JOGA 1 CARTA POR RODADA", "Só repete se ninguém mais tiver o ícone."] },
+    ["!", "#ff5a3c", "NINGUÉM RESPONDEU?", "O juiz perde 1 de paciência. Se ela zerar, o ponto é da escola."],
+  ], pe: ["ACABARAM AS ALEGAÇÕES? PONTO DE VOCÊS", "Cada um joga 1 carta. Só repete se faltar o ícone."] },
   "guia-casas": { titulo: "As Casas", cor: "azul", linhas: [
     ["game-icons:stamper", "#ff9a8a", "ALEGAÇÃO", "A acusação que está em julgamento agora."],
-    ["game-icons:scroll-unfurled", "#bfe3a3", "COBERTURA", "As Provas de vocês contra a Alegação."],
+    ["game-icons:scroll-unfurled", "#bfe3a3", "COBERTURA", "As Provas de vocês. O ícone abre a porta, mas quem derruba é a explicação."],
     ["game-icons:raven", "#ffc58a", "RETRUCA", "A resposta da escola, à cobertura ou ao Ataque de vocês."],
     ["game-icons:magnifying-glass", "#bfe3a3", "ATAQUE", "A cobrança de vocês: a escola prova ou perde uma Alegação."],
     ["game-icons:open-folder", "#f6df96", "ABERTURA E ARQUIVO", "Provas do Miles. A que está na Abertura, qualquer um de vocês pode usar."],

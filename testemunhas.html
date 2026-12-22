@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8" /><title>Testemunhas</title>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display: none !important; } .priv label { margin-bottom: 6px; }
+  body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 0 18px 18px; background: #121a3d repeating-linear-gradient(-35deg, #121a3d 0 14px, #16245a 14px 28px); color: #f4ead2; font: 500 14px/1.35 Lora; }
+  header { display: flex; align-items: center; gap: 12px; margin: 0 -18px 14px; padding: 14px 18px 10px; background: linear-gradient(90deg, #0b1330, #2a3b80); border-bottom: 4px solid #d9b45a; }
+  h1 { flex: 1; margin: 0; font: italic 800 30px/1 'Playfair Display'; color: #fff; }
+  button { font: 600 17px/1.1 Teko; letter-spacing: 1px; background: #1b2a5c; color: #f6df96; border: 1px solid #d9b45a; border-radius: 7px; padding: 7px 10px 4px; cursor: pointer; }
+  button:hover, button:focus-visible { filter: brightness(1.3); } button.verde { background: #2f4a1c; border-color: #a6d77a; color: #eaf3d6; } button.roxo { background: #4a2361; border-color: #c79af0; color: #fff; }
+  #lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .t { display: flex; flex-direction: column; background: #0b1330; border: 2px solid #d9b45a66; border-radius: 12px; overflow: hidden; }
+  .foto { height: 128px; background: linear-gradient(#2a3b80, #16245a); display: flex; justify-content: center; align-items: flex-end; color: #d9b45a; font: 600 80px/1 Teko; } .foto img { height: 122px; }
+  .t .c { flex: 1; padding: 8px 10px; } .t b { display: block; font: 600 20px/1.05 Teko; letter-spacing: 1px; color: #fff; }
+  .t i { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font-size: 12.5px; color: #d8cba8; }
+  .bs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px; } .bs button { flex: 1; white-space: nowrap; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; } form .tudo { grid-column: 1 / -1; }
+  label { display: block; font: 600 17px/1.1 Teko; letter-spacing: 1px; color: #f6df96; } label small { font: 500 12px Lora; letter-spacing: 0; color: #c9b48a; }
+  input, select, textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; padding: 6px 8px; font: 500 14px Lora; background: #0b1330; color: #f4ead2; border: 1px solid #d9b45a88; border-radius: 6px; } textarea { height: 54px; resize: vertical; }
+  .priv { padding: 10px; border: 1px dashed #ff8a7a; border-radius: 10px; } #erro { color: #ff8a7a; min-height: 18px; }
+</style></head>
+<body>
+<header><h1 id="tit">Quem vai depor?</h1><button id="nova" class="verde">CRIAR DO ZERO</button><button id="volta" hidden>VOLTAR</button><button id="x">FECHAR</button></header>
+<main id="lista"></main>
+<form id="f" hidden>
+  <label>Nome<input name="nome" required maxlength="60"></label>
+  <label>Quem é <small>(aparece embaixo do nome)</small><input name="titulo" maxlength="60" placeholder="Zelador da Academia"></label>
+  <label>Quem costuma chamar<select name="lado"><option value="rangers">Os jogadores</option><option value="vulto">O Vulto</option></select></label>
+  <label>Mentiras que precisam cair <small>(só se for do Vulto)</small><input name="mentiras" type="number" min="1" max="5" value="1"></label>
+  <label class="tudo">Fala inicial <small>(vai pra fila: os jogadores só veem quando você mostrar)</small><textarea name="fala" maxlength="600"></textarea></label>
+  <label>Imagem<select name="foto"></select></label>
+  <label>ou link de uma imagem <small>(https)</small><input name="link" type="url" placeholder="https://..."></label>
+  <div class="tudo priv"><label>Só pra você <small>(aparece no quadro do mestre e fica só neste navegador)</small></label>
+    <label>Jeito<input name="jeito" placeholder="nervoso, mexe no boné"></label>
+    <label>Sabe<textarea name="sabe"></textarea></label><label>Esconde ou mente<textarea name="esconde"></textarea></label></div>
+  <div class="tudo" id="erro" role="alert"></div>
+  <div class="tudo bs" style="padding:0"><button class="verde" name="salvar">SALVAR</button><button type="button" id="apagar" hidden>APAGAR</button></div>
+</form>
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const V = new URL(location.href).searchParams.get("v") ?? "16";
+const { pedir, urlFigura } = await import(`./comum.js?v=${V}`), { TESTEMUNHAS, FOTOS } = await import(`./cartas.js?v=${V}`), { lerMinhas, salvarMinhas } = await import(`./quadro.js?v=${V}`);
+const $ = (s) => document.querySelector(s), F = $("#f"), fechar = () => OBR.modal.close("futuropoke.tribunal/testemunhas");
+const nova = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let editando = null;
+for (const [v, n] of [["", "(sem imagem)"], ...Object.entries(FOTOS)]) { const o = nova("option", "", n); o.value = v; F.foto.append(o); }
+
+// só o que é público vai pra sala; jeito, sabe e esconde ficam aqui
+async function chamar(t, lado) {
+  const minha = t.id.startsWith("c-");
+  await pedir(OBR, "depor", { id: t.id, lado, ...(minha ? { t: { nome: t.nome, titulo: t.titulo, lado: t.lado, fala: t.fala, foto: t.foto, mentiras: t.mentiras } } : {}) }); fechar();
+}
+function listar() {
+  const z = $("#lista"); z.innerHTML = ""; F.hidden = $("#volta").hidden = true; z.hidden = $("#nova").hidden = false; $("#tit").textContent = "Quem vai depor?";
+  for (const t of [...lerMinhas(), ...TESTEMUNHAS]) {
+    const c = nova("div", "t"), f = nova("div", "foto"), x = nova("div", "c"), bs = nova("div", "bs");
+    if (t.foto) { const i = new Image(); i.src = urlFigura(t.foto); i.alt = ""; i.onerror = () => { f.textContent = t.nome[0]; }; f.append(i); } else f.textContent = t.nome[0];
+    x.append(nova("b", "", t.nome)); if (t.titulo) x.append(nova("div", "", t.titulo)); if (t.fala) x.append(nova("i", "", `"${t.fala}"`));
+    const j = nova("button", "verde", "JOGADORES CHAMAM"), v = nova("button", "roxo", "VULTO CHAMA"), e = nova("button", "", t.id.startsWith("c-") ? "EDITAR" : "COPIAR E MUDAR");
+    j.onclick = () => chamar(t, "rangers"); v.onclick = () => chamar(t, "vulto"); e.onclick = () => abrirForm(t);
+    bs.append(...(t.lado === "vulto" ? [v, j] : [j, v]), e); c.append(f, x, bs); z.append(c);
+  }
+}
+function abrirForm(t) {
+  editando = t?.id?.startsWith("c-") ? t.id : null; F.reset(); $("#erro").textContent = "";
+  for (const k of ["nome", "titulo", "lado", "mentiras", "fala", "jeito", "sabe", "esconde"]) if (t?.[k] != null) F[k].value = t[k];
+  if (typeof t?.foto === "string") F.foto.value = t.foto; else if (t?.foto) F.link.value = t.foto.u;
+  $("#lista").hidden = $("#nova").hidden = true; F.hidden = $("#volta").hidden = false; $("#apagar").hidden = !editando; $("#tit").textContent = editando ? "Editar testemunha" : "Testemunha nova"; F.nome.focus();
+}
+F.onsubmit = async (e) => {
+  e.preventDefault(); const v = (k) => F[k].value.trim(); let foto = v("foto") || null;
+  if (v("link")) {
+    if (!/^https:\/\//.test(v("link"))) return ($("#erro").textContent = "O link precisa começar com https://");
+    foto = await new Promise((r) => { const i = new Image(); i.onload = () => r({ u: v("link"), w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => r(null); i.src = v("link"); });
+    if (!foto) return ($("#erro").textContent = "Não consegui abrir essa imagem. Confira se o link é direto pra ela.");
+  }
+  if (!v("nome")) return ($("#erro").textContent = "Falta o nome.");
+  const t = { id: editando ?? `c-${Date.now().toString(36)}`, nome: v("nome"), titulo: v("titulo"), lado: v("lado"), fala: v("fala").replace(/^["“]|["”]$/g, ""), foto, mentiras: Math.max(1, Math.min(5, +v("mentiras") || 1)), jeito: v("jeito"), sabe: v("sabe"), esconde: v("esconde") };
+  if (!salvarMinhas([t, ...lerMinhas().filter((x) => x.id !== t.id)])) return ($("#erro").textContent = "O navegador não deixou salvar.");
+  listar();
+};
+$("#apagar").onclick = () => { salvarMinhas(lerMinhas().filter((x) => x.id !== editando)); listar(); };
+$("#nova").onclick = () => abrirForm(null); $("#volta").onclick = listar; $("#x").onclick = fechar;
+OBR.onReady(listar);
+</script></body></html>

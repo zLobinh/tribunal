@@ -131,17 +131,19 @@ export const TRUQUE_EM = { 2: [2, 3, 5], 3: [1, 4] };
 // ---------- quem pode depor (a cena: vault, "Tribunal - Testemunhas"). O repositório é PÚBLICO: aqui só vai o nome e a fala inicial.
 // O que cada um sabe, esconde ou mente fica no vault. lado: quem costuma chamar.
 export const TESTEMUNHAS = [
-  { id: "teca", nome: "Ranger Teca", lado: "rangers", fala: "Eu fui até a Academia pra tirar a licença dessa menina. Saí de lá com medo daquele buraco." },
-  { id: "miriam", nome: "Enfermeira Miriam", lado: "rangers", fala: "Eu cuido de quem chega, Meritíssimo. E naquela noite chegou gente muito machucada." },
-  { id: "jacq", nome: "Professor Jacq", lado: "rangers", fala: "Eu dava aula de Biologia e, nas horas vagas, ajudava na pesquisa da Profa. Sada. Pareciam só números." },
-  { id: "zavier", nome: "Professor Zavier", lado: "rangers", fala: "A Lyra é minha aluna. Tem muito talento. E eu sei bem o que talento sem apoio faz com uma pessoa." },
-  { id: "ludger", nome: "Ludger", lado: "rangers", fala: "Eu nem queria estar aqui. Da última vez que falei com essa escola, me mandaram embora." },
+  { id: "teca", foto: "teca", nome: "Ranger Teca", lado: "rangers", fala: "Eu fui até a Academia pra tirar a licença dessa menina. Saí de lá com medo daquele buraco." },
+  { id: "miriam", foto: "miriam", nome: "Enfermeira Miriam", lado: "rangers", fala: "Eu cuido de quem chega, Meritíssimo. E naquela noite chegou gente muito machucada." },
+  { id: "jacq", foto: "jacq", nome: "Professor Jacq", lado: "rangers", fala: "Eu dava aula de Biologia e, nas horas vagas, ajudava na pesquisa da Profa. Sada. Pareciam só números." },
+  { id: "zavier", foto: "zavier", nome: "Professor Zavier", lado: "rangers", fala: "A Lyra é minha aluna. Tem muito talento. E eu sei bem o que talento sem apoio faz com uma pessoa." },
+  { id: "ludger", foto: "ludger", nome: "Ludger", lado: "rangers", fala: "Eu nem queria estar aqui. Da última vez que falei com essa escola, me mandaram embora." },
   { id: "star", nome: "Alguém da Team Star", lado: "rangers", fala: "Tá, a gente morou lá embaixo. Uns meses. Isso é crime também?" },
-  { id: "pokemon", nome: "Um Pokémon, com o Lucario intérprete", lado: "rangers" },
-  { id: "clavell", nome: "Diretor Clavell", lado: "vulto", mentiras: 2, fala: "Dirijo esta Academia há muitos anos, Meritíssimo. Aquela descida foi fechada com grade e proteção. Nunca recebi pedido algum sobre aquele setor. Assim que soube do risco, mandei fechar tudo. Sempre fui transparente com esses alunos. E só soube que um Pokémon tinha morrido quando recebi este processo." },
+  { id: "pokemon", foto: "pokemon", nome: "Um Pokémon, com o Lucario intérprete", lado: "rangers" },
+  { id: "clavell", foto: "clavell", nome: "Diretor Clavell", lado: "vulto", mentiras: 2, fala: "Dirijo esta Academia há muitos anos, Meritíssimo. Aquela descida foi fechada com grade e proteção. Nunca recebi pedido algum sobre aquele setor. Assim que soube do risco, mandei fechar tudo. Sempre fui transparente com esses alunos. E só soube que um Pokémon tinha morrido quando recebi este processo." },
   { id: "jogador", nome: "Um dos jogadores", lado: "vulto" },
   { id: "surpresa", nome: "Testemunha surpresa", lado: "vulto" },
 ];
+// quem tem figura pronta (p-<id>.webp): serve de retrato na fala e de personagem na sala
+export const FOTOS = { teca: "Ranger Teca", miriam: "Miriam", jacq: "Jacq", zavier: "Zavier", ludger: "Ludger", clavell: "Clavell", pokemon: "Lucario", lyra: "Lyra", noah: "Noah", alexandre: "Alexandre", dorazzo: "Dorazzo", miles: "Miles", vulto: "Vulto", juiz: "Juiz" };
 export const testemunha = (id) => TESTEMUNHAS.find((t) => t.id === id);
 
 // Cartas da mesa: uma de cada por personagem. O texto vem do estado (escrito antes da sessão).
@@ -151,6 +153,7 @@ export const MESA = {
 };
 export const idMesa = (tipo, pers) => `x-${tipo}-${pers.toLowerCase()}`;
 export const cartaMesa = (id) => {
+  if (!id) return null; // carta que ninguém apontou (ex.: Retruca arrastada na mão, sem alvo)
   const [, tipo, p] = id.split("-"); const m = MESA[tipo]; if (!m) return null;
   const pers = PERSONAGENS.find((x) => x.toLowerCase() === p) ?? p;
   return { id, tipo: "mesa", sub: tipo, pers, nome: m.nome, icones: m.icones, modo: "ou", texto: m.texto ?? "", titulo: m.titulo };

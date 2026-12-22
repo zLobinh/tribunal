@@ -1,5 +1,5 @@
 // Tribunal: os golpes do Miles e quando dá pra protestar. Usado pelo motor (que manda), pela mão (botões) e pelo menu do Miles.
-import { carta } from "./cartas.js?v=15";
+import { carta, testemunha } from "./cartas.js?v=16";
 
 export const GOLPES = {
   semFundamento: { nome: "Sem fundamento!", grito: "SEM FUNDAMENTO!", custo: 1, faz: "Cancela a retruca do Vulto, ou corta uma pergunta dele a uma testemunha." },
@@ -8,11 +8,21 @@ export const GOLPES = {
   contra: { nome: "Contra-interrogatório", grito: "CONTRA-INTERROGATÓRIO!", custo: 2, faz: "A Alegação perde o ícone RELATO. Se era o único, qualquer Prova serve." },
 };
 
-const naMesa = (st, tipo) => Object.keys(st?.mesa ?? {}).find((id) => carta(id)?.tipo === tipo);
+export const naMesa = (st, tipo) => Object.keys(st?.mesa ?? {}).find((id) => carta(id)?.tipo === tipo);
 // a última Retruca em cima da Alegação (a resposta do Vulto a um Ataque não conta)
 export const retrucaNaMesa = (st) => Object.keys(st?.mesa ?? {}).filter((id) => carta(id)?.tipo === "escola" && carta(st.mesa[id].alvo)?.tipo !== "ataque").at(-1);
 // os ícones que a Alegação ainda pede, depois do Contra-interrogatório
 export const pedeAgora = (st, al) => (st?.contra === al ? carta(al).icones.filter((i) => i !== "testemunho") : carta(al)?.icones ?? []);
+
+// quem está depondo: uma das prontas ou uma que o mestre criou (st.depo.t só tem o que é público)
+export const depoente = (d) => (d ? testemunha(d.id) ?? d.t ?? null : null);
+// a última carta que um jogador jogou e que ainda está na mesa (NÃO CONVENCEU devolve ela)
+export const ultimaCobertura = (st) => (st?.cobs ?? []).filter((c) => st.mesa?.[c.carta]).at(-1) ?? null;
+// as Alegações que o mestre pode escolher agora: a abertura sai sozinha, e o fecho só quando for a última
+export function opcoesAlegacao(st) {
+  const p = st?.montes?.alegacoes ?? [], fim = (id) => carta(id)?.chefe || carta(id)?.fecha;
+  return carta(p.at(-1))?.abre ? [p.at(-1)] : p.length === 1 ? [...p] : p.filter((id) => !fim(id)).slice(-3).reverse();
+}
 
 // por que esse golpe não dá agora ("" = dá)
 export function impede(st, g, gratis = false) {

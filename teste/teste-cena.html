@@ -30,9 +30,15 @@ S.desenhar = () => { // o mapa, bem simples: só as imagens
     const g = document.createElement("img"), k = 150 / i.grid.dpi; g.src = i.image.url;
     g.style.cssText = `left:${i.position.x - i.grid.offset.x * k}px;top:${i.position.y - i.grid.offset.y * k * i.scale.y}px;width:${i.image.width * k}px;height:${i.image.height * k * i.scale.y}px`; m.append(g);
   }
+  for (const i of c.locais.filter((i) => i.type !== "IMAGE" && i.visible !== false)) { // quadro e botões do mestre
+    const g = document.createElement("div"), sh = i.type === "SHAPE", s = i, t = i;
+    g.style.cssText = `position:absolute;box-sizing:border-box;left:${i.position.x}px;top:${i.position.y}px;` + (sh ? `width:${i.width}px;height:${i.height}px;background:${s.fillColor};border:${s.strokeWidth * (s.strokeOpacity ?? 1)}px solid ${s.strokeColor}` : `width:${i.width}px;height:${i.height}px;color:${t.fillColor};font:${t.fontWeight} ${t.fontSize}px/${t.lineHeight ?? 1.2} Arial;white-space:pre-wrap;text-align:${t.textAlign?.toLowerCase()};display:flex;flex-direction:column;justify-content:${t.textAlignVertical === "MIDDLE" ? "center" : "flex-start"}`);
+    if (!sh) g.textContent = i.plainText; m.append(g);
+  }
+  if (S.foco) { const [fx, fy, fw] = S.foco, z = innerWidth / fw; m.style.transform = `scale(${z}) translate(${-fx}px,${-fy}px)`; return; }
   const x0 = 3 * 540 * 2, W = x0 + 1560 * 2, z = Math.min(innerWidth / W, innerHeight / 3400); m.style.transform = `scale(${z}) translate(${x0}px,280px)`;
 };
-const { estadoNovo } = await import("/motor.js?v=15");
+const { estadoNovo } = await import("/motor.js?v=16");
 S.cena.meta[TAG] = estadoNovo({ ancora: { x: 0, y: 0 }, vinc: { p1: "Lyra", p2: "Noah" } });
 for (const p of P) await janela(p.id, "fundo.html", "fundo");
 S.pronta = true;

@@ -1,9 +1,10 @@
 // Tribunal: o quadro do mestre, do lado direito do tapete. São itens LOCAIS: só existem no navegador do mestre.
 // O repositório é PÚBLICO, então aqui não entra segredo nenhum. O texto vem do vault ("Tribunal - Testemunhas.md"):
 // o mestre carrega o arquivo no painel e ele fica guardado só no navegador dele (nunca na cena).
-import { TAG } from "./comum.js?v=15";
-import { testemunha } from "./cartas.js?v=15";
-import { ESCALA, QUADRO } from "./layout.js?v=15";
+import { TAG } from "./comum.js?v=16";
+import { depoente } from "./golpes.js?v=16";
+import { lerFalas, SINAL_FALAS } from "./falas.js?v=16";
+import { ESCALA, QUADRO } from "./layout.js?v=16";
 
 const CHAVE = "futuropoke.tribunal/fichas", VER = "futuropoke.tribunal/ver", PAPEL = "quadroMestre";
 export const SINAL = "futuropoke.tribunal/quadro";
@@ -13,6 +14,9 @@ export const salvarFichas = (md) => guardar(CHAVE, md);
 export const salvarVer = (t) => guardar(VER, t);
 export const fichasSalvas = () => lerFichas(pegar(CHAVE));
 export const verSalvo = () => pegar(VER);
+// as testemunhas que o mestre criou (com as anotações dele): só neste navegador
+export const lerMinhas = () => { try { return JSON.parse(pegar("futuropoke.tribunal/minhas") || "[]"); } catch { return []; } };
+export const salvarMinhas = (l) => guardar("futuropoke.tribunal/minhas", l.length ? JSON.stringify(l) : "");
 // aviso que só o mestre vê quando o Vulto joga essa carta (ficha "Avisos do mestre" do vault)
 export const avisoDe = (nome) => (fichasSalvas()["Avisos do mestre"] ?? []).find((b) => b.rot === nome)?.txt ?? "";
 
@@ -43,10 +47,17 @@ export function lerFichas(md) {
 
 // ---------- o que mostrar: quem está depondo > o que o mestre escolheu no painel > a cola do ponto
 const FICHA = { pokemon: "Os Pokémon", jogador: "Os próprios jogadores" };
+// em cima de tudo: a fala que está esperando (ou que está na tela)
 export function pagina(st, fichas, ver) {
+  const s = lerFalas(), f = s.fila[0] ?? s.noAr, pg = ficha(st, fichas, ver);
+  return f ? { ...pg, blocos: [{ rot: `${s.fila[0] ? "Esperando você mostrar" : "Na tela agora"} · ${f.cena.nome}: ${f.cena.titulo ?? ""}`, txt: [f.cena.txt, f.cena.nota].filter(Boolean).join("\n") }, ...pg.blocos] } : pg;
+}
+function ficha(st, fichas, ver) {
+  const minha = st?.depo && lerMinhas().find((t) => t.id === st.depo.id);
+  if (minha) return { titulo: minha.nome, blocos: [["Quem é", minha.titulo], ["Jeito", minha.jeito], ["Fala inicial", minha.fala], ["Sabe", minha.sabe], ["Esconde ou mente", minha.esconde]].filter((x) => x[1]).map(([rot, txt]) => ({ rot, txt })) };
   const acha = (t) => Object.keys(fichas).find((k) => k.startsWith(t));
   if (!Object.keys(fichas).length) return { titulo: "Quadro do Mestre", blocos: [{ rot: "Falta carregar as fichas", txt: "No painel do Tribunal, abra QUADRO DO MESTRE e escolha o arquivo \"Tribunal - Testemunhas.md\" do seu vault.\nO texto fica só no seu navegador. Os jogadores não veem este quadro." }] };
-  const d = st?.depo && acha(FICHA[st.depo.id] ?? testemunha(st.depo.id)?.nome ?? "?");
+  const d = st?.depo && acha(FICHA[st.depo.id] ?? depoente(st.depo)?.nome ?? "?");
   const t = d || (fichas[ver] ? ver : null);
   if (t) return { titulo: t, blocos: fichas[t] };
   const p = acha(`Ponto ${st?.ponto || 1}`), s = acha("Sempre");
@@ -88,6 +99,7 @@ export function compor(blocos) {
 function corDe(rot, txt = "") {
   if (/^mentira/i.test(txt)) return "#ff8a7a";
   if (/^é verdade/i.test(txt)) return "#a6d77a";
+  if (/^esperando você/i.test(rot)) return "#ffffff";
   if (/liga|brecha/i.test(rot)) return "#8fd0ff";
   if (/ajuda os jogadores|^sabe|tem prova|onde ele cai|a verdade/i.test(rot)) return "#a6d77a";
   if (/ajuda o vulto|vulto (pergunta|quer)|mente/i.test(rot)) return "#ffb257";
@@ -121,7 +133,7 @@ export async function iniciarQuadro(_OBR, _SDK) {
   OBR.player.onChange((p) => { const g = p.role === "GM"; if (g !== gm) { gm = g; enfileirar(); } });
   const ler = (m) => { st = m[TAG] ?? null; enfileirar(); };
   OBR.scene.onMetadataChange(ler);
-  OBR.broadcast.onMessage(SINAL, () => enfileirar());
+  OBR.broadcast.onMessage(SINAL, () => enfileirar()); OBR.broadcast.onMessage(SINAL_FALAS, () => enfileirar());
   OBR.scene.onReadyChange(async (pronta) => { chave = null; if (pronta) ler(await OBR.scene.getMetadata()); else st = null; });
   if (await OBR.scene.isReady()) { st = (await OBR.scene.getMetadata())[TAG] ?? null; await enfileirar(true); }
 }

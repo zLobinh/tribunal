@@ -8,6 +8,8 @@ export const CONTADORES_SALA = {  // posições medidas projetando os soquetes 3
   paciencia: { rx: 8, ry: 8, pos: [[1029.8, 189.8], [1029.8, 217.8], [1029.8, 245.9]] },
   preparo: { rx: 10, ry: 2.6, pos: [[467.3, 416.8], [511.1, 416.8], [554.8, 416.8]] },
 };
+// onde cada um fica na sala: [centro, base, altura]. A base é a beirada de trás da mesa, então eles parecem estar atrás dela
+export const LUGARES = { juiz: [786, 349, 118], vulto: [1195, 402, 168], cliente: [1300, 402, 168], testemunha: [1086, 366, 128], rangers: (i) => [428 + i * 88, 402, 168] };
 export const TAPETE = { W: 1560, H: 650, dy: 690 }; // o tapete fica logo abaixo da sala
 export const FAIXA = { W: 1560, H: 120, dy: -135 };  // a questão do ponto, em cima da sala
 // centro de cada casa do tapete (relativo ao canto do tapete)

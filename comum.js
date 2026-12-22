@@ -1,5 +1,5 @@
 // Tribunal: coisas usadas por todas as janelas.
-import { carta } from "./cartas.js?v=15";
+import { carta } from "./cartas.js?v=16";
 
 export const TAG = "futuropoke/tribunal";        // metadata da cena (estado) e dos itens
 export const CANAL = "futuropoke.tribunal/cmd";  // pedidos pro motor (roda no mestre)
@@ -7,7 +7,10 @@ export const AVISO = "futuropoke.tribunal/aviso"; // avisos pra todo mundo
 export const POPOVER_MAO = "futuropoke.tribunal/mao";
 
 // as artes desta versão da extensão (commit fixo do mapas-e-carros). O motor troca sozinho a base salva na cena.
-export const BASE = "https://raw.githubusercontent.com/zLobinh/mapas-e-carros/3685f9484bc90dc06f8fafbc8b95a84e8b0c8a05/tribunal/v3/";
+export const BASE = "https://raw.githubusercontent.com/zLobinh/mapas-e-carros/25007ec7621d915b7d3ec3cf9fbec4436f30b2db/tribunal/v3/";
+
+// figura de meio corpo: um nome pronto ("teca") ou { u, w, h } de uma testemunha criada pelo mestre
+export const urlFigura = (f) => (f?.u ?? `${BASE}p-${f}.webp`);
 
 export const NOME_MONTE = { jogadores: "Baralho dos jogadores", arquivo: "Arquivo do Miles", alegacoes: "Alegações do ponto", escola: "Defesas da escola", truques: "Truques do Vulto", descJ: "Descarte dos jogadores", descE: "Descarte da escola" };
 

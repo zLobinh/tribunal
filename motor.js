@@ -1,21 +1,23 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha } from "./cartas.js?v=15";
-import { avisoDe } from "./quadro.js?v=15";
-import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO } from "./comum.js?v=15";
-import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora } from "./golpes.js?v=15";
-import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm } from "./layout.js?v=15";
+import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha } from "./cartas.js?v=16";
+import { avisoDe } from "./quadro.js?v=16";
+import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=16";
+import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=16";
+import { chegou, mexer } from "./falas.js?v=16";
+import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES } from "./layout.js?v=16";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
 const embaralhar = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const ler = async () => (await OBR.scene.getMetadata())[TAG] ?? null;
 // cena: como o aviso aparece por cima da tela (cena.html): { t: "grito" | "fala" | "faixa" | "prova", ... }. Sem cena = recado pequeno.
-const avisar = (txt, tipo = "DEFAULT", para = "ALL", cena = undefined) => OBR.broadcast.sendMessage(AVISO, { txt, tipo, ...(cena ? { cena } : {}) }, { destination: para });
+// As falas escritas não saem direto: passam pelo mestre (falas.js), que mostra quando quiser.
+const avisar = (txt, tipo = "DEFAULT", para = "ALL", cena = undefined) => (para === "ALL" && cena?.t === "fala") ? chegou(OBR, { txt, tipo, cena }) : OBR.broadcast.sendMessage(AVISO, { txt, tipo, ...(cena ? { cena } : {}) }, { destination: para });
 const fala = (st, id, nome, extra = {}) => ({ t: "fala", nome, lado: "vulto", retrato: "vulto", titulo: carta(id).nome, txt: carta(id).texto, img: urlFrente(st, id), ...extra });
 const VULTO = "Dr. Vulto";
 const rostoDe = (st, pid) => (PERSONAGENS.includes(st.vinc?.[pid]) ? st.vinc[pid].toLowerCase() : undefined);
-const juiz = (txt, sub, bom) => ({ t: "grito", txt, sub, lado: bom ? "juiz" : "ruim" });
+const juiz = (txt, sub, bom) => ({ t: "grito", txt, sub, rosto: "juiz", lado: bom ? "juiz" : "ruim" });
 const alega = (st, id) => avisar(`A escola alega: ${carta(id).nome}! ${carta(id).texto}`, "WARNING", "ALL", fala(st, id, VULTO));
 
 export function estadoNovo(antigo = {}) {
@@ -104,6 +106,7 @@ function passarMao(st, de, para) {
   st.vinc[para] = st.vinc[de];
   if (pers) { st.maos[para] = mao; st.vinc[de] = pers; st.maos[de] = outra; }
   else { st.maos[para] = [...mao, ...outra]; delete st.vinc[de]; delete st.maos[de]; }
+  for (const c of st.cobs ?? []) c.de = vira(c.de);
   if (st.bolso) st.bolso.quem = vira(st.bolso.quem);
   if (st.protesto?.lado === "rangers") st.protesto.quem = vira(st.protesto.quem);
   if (st.depo?.perguntou) st.depo.perguntou = st.depo.perguntou.map(vira);
@@ -147,13 +150,27 @@ function comecarAlegacao(st, id) {
 }
 // ---------- depoimento: a cena é RP; aqui só ficam a chamada, as contas e o resultado
 const alegacaoNaMesa = (st) => Object.keys(st.mesa).find((id) => carta(id)?.tipo === "alegacao");
-function chamar(st, id, lado) {
-  const t = testemunha(id); if (!t) return false;
+function chamar(st, id, lado, nova) {
+  const t = testemunha(id) ?? (nova?.nome ? nova : null); if (!t) return false;
   st.depo = { id, lado: lado ?? t.lado, perguntou: [], mentiras: 0 };
+  if (t === nova) st.depo.t = { nome: t.nome, titulo: t.titulo, lado: t.lado, foto: t.foto, mentiras: t.mentiras }; // criada pelo mestre: só o que é público
   (st.depos ??= {})[st.depo.lado] = (st.depos[st.depo.lado] ?? 0) + 1;
-  avisar(`${st.depo.lado === "vulto" ? "O Vulto chama" : "Os Rangers chamam"}: ${t.nome}!${t.fala ? ` "${t.fala}"` : ""}`, st.depo.lado === "vulto" ? "WARNING" : "INFO", "ALL",
-    t.fala ? { t: "fala", nome: t.nome, lado: st.depo.lado, titulo: st.depo.lado === "vulto" ? "Testemunha da escola" : "Testemunha dos Rangers", txt: `"${t.fala}"` } : { t: "faixa", titulo: t.nome, lado: st.depo.lado, txt: st.depo.lado === "vulto" ? "O Vulto chama pra depor." : "Os Rangers chamam pra depor." });
+  const vulto = st.depo.lado === "vulto", quem = vulto ? "O Vulto chama" : "Os Rangers chamam", tipo = vulto ? "WARNING" : "INFO";
+  avisar(`${quem}: ${t.nome}!`, tipo, "ALL", { t: "faixa", titulo: t.nome, lado: st.depo.lado, txt: `${quem} pra depor.` });
+  if (t.fala) avisar(`${t.nome}: "${t.fala}"`, tipo, "ALL", { t: "fala", nome: t.nome, lado: st.depo.lado, titulo: t.titulo || (vulto ? "Testemunha da escola" : "Testemunha dos Rangers"), txt: `"${t.fala}"`, foto: t.foto ?? undefined });
   return true;
+}
+// fim da rodada: recolhe a mesa; a prova que ainda está na Abertura fica
+async function limpar(st) {
+  // a posição que vale é a do item na cena: a Abertura arrastada pra Cobertura foi usada
+  const ab = naCena(st.ancora, "abertura"), its = await OBR.scene.items.getItems((i) => i.metadata?.[TAG]?.papel === "carta");
+  recolherMesa(st, new Set(its.filter((i) => carta(i.metadata[TAG].carta)?.tipo === "arquivo" && Math.hypot(i.position.x - ab.x, i.position.y - ab.y) < 80).map((i) => i.metadata[TAG].carta)));
+  delete st.cobs;
+}
+function fecharPonto(st, quem, txt) {
+  st.fim = quem; delete st.protesto; delete st.depo;
+  if (quem === "rangers") st.cont.placar = Math.min(3, (st.cont.placar ?? 0) + 1);
+  avisar(`${txt} ${quem === "rangers" ? "Ponto dos Rangers!" : "Ponto da escola!"}`, quem === "rangers" ? "SUCCESS" : "WARNING", "ALL", { t: "faixa", titulo: quem === "rangers" ? "Ponto dos Rangers!" : "Ponto da escola!", lado: quem === "rangers" ? "rangers" : "vulto", txt: `${txt} Placar: ${st.cont.placar ?? 0} de 3.` });
 }
 const perderPaciencia = (st) => { st.cont.paciencia = Math.max(0, (st.cont.paciencia ?? 3) - 1); return sobrouPaciencia(st); };
 const sobrouPaciencia = (st) => (st.cont.paciencia ? `Paciência do juiz: ${st.cont.paciencia}.` : "A paciência do juiz acabou!");
@@ -161,7 +178,7 @@ const avisarFim = (txt, tipo, nome) => avisar(txt, tipo, "ALL", { t: "faixa", ti
 // res: "ajudou" quem chamou | "empate" | "virou" contra quem chamou
 function fecharDepo(st, res) {
   const d = st.depo; if (!d) return false;
-  const nome = testemunha(d.id).nome, al = alegacaoNaMesa(st), cena = al && carta(al).cena && d.lado === "vulto";
+  const nome = depoente(d)?.nome ?? "A testemunha", al = alegacaoNaMesa(st), cena = al && carta(al).cena && d.lado === "vulto";
   st.autos ??= {}; delete st.depo; delete st.protesto;
   const avisar = (txt, tipo) => avisarFim(txt, tipo, nome);
   const cai = () => { if (!al) return ""; delete st.mesa[al]; return ` Cai a Alegação: ${carta(al).nome}.`; };
@@ -256,7 +273,7 @@ function recolherMesa(st, ficam = null) {
   }
 }
 function recesso(st) {
-  recolherMesa(st); delete st.protesto; delete st.contra;
+  recolherMesa(st); delete st.protesto; delete st.contra; delete st.cobs;
   if (st.bolso) { st.montes.arquivo.unshift(...st.bolso.ids); delete st.bolso; }
   // as provas usadas pelos jogadores ficam no descarte: só voltam se o baralho acabar
   st.montes.arquivo = embaralhar([...st.montes.arquivo, ...st.montes.descJ.filter((id) => carta(id)?.tipo === "arquivo")]);
@@ -270,7 +287,7 @@ export const CONTADORES = {
   paciencia: { max: 3, r: 20, cor: "#ff5a3c", nome: "Paciência do juiz", ...CONTADORES_SALA.paciencia },
   preparo: { max: 3, r: 20, cor: "#a6d77a", nome: "Preparo", ...CONTADORES_SALA.preparo },
 };
-const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "presenca", "faixa", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "largarProtesto", "fecharDepo", "usarAutos"]);
+const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "presenca", "faixa", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "largarProtesto", "fecharDepo", "usarAutos", "derrubada", "ficouDePe", "naoConvenceu", "usouAbertura", "figuras"]);
 async function executar(p, deMestre) {
   if (SO_MESTRE.has(p.acao) && !deMestre) return;
   let st = await ler();
@@ -281,7 +298,7 @@ async function executar(p, deMestre) {
     case "base": st = st ?? estadoNovo(); st.base = p.base; break;
     case "montar": st = st ?? estadoNovo(); if (!st.montes) st = estadoNovo(st); st.ancora = { x: Math.round(p.x), y: Math.round(p.y) }; break;
     case "desmontar": st.ancora = null; break;
-    case "preparar": st = estadoNovo(st); avisar("Tribunal: baralhos embaralhados e mãos vazias."); break;
+    case "preparar": st = { ...estadoNovo(st), semFiguras: st.semFiguras }; await mexer(OBR, "limpar"); avisar("Tribunal: baralhos embaralhados e mãos vazias."); break;
     case "vincular": {
       if (!p.pers) soltarMao(st, p.pid);
       else if (st.vinc[p.pid] !== p.pers) {
@@ -297,7 +314,7 @@ async function executar(p, deMestre) {
     case "presenca": if (!(await verPresenca(st, p.avisa))) return; break;
     case "texto": if (p.txt?.trim()) st.textos[p.id] = p.txt.trim(); else delete st.textos[p.id]; break;
     case "iniciarPonto": {
-      const n = p.n; recesso(st);
+      const n = p.n; recesso(st); delete st.fim; await mexer(OBR, "limpar");
       delete st.faixa; setTimeout(() => enfileirar({ acao: "faixa" }, true), 6000); // a faixa passa na tela de todos e depois fica em cima da sala
       st.montes.alegacoes = alegacoesDoPonto(n);
       st.ponto = n; st.nAleg = 0; st.retrucas = 0; st.semRetruca = false; st.ultimaE = null; delete st.usadas; delete st.depo; st.depos = {};
@@ -312,14 +329,42 @@ async function executar(p, deMestre) {
     }
     case "recesso": recesso(st); avisar("Recesso: a mesa foi recolhida.", "DEFAULT", "ALL", { t: "faixa", titulo: "Recesso", txt: "A mesa foi recolhida.", lado: "juiz" }); break;
     case "limparMesa": {
-      // a posição que vale é a do item na cena: a Abertura arrastada pra Cobertura foi usada
-      const ab = naCena(st.ancora, "abertura"), its = await OBR.scene.items.getItems((i) => i.metadata?.[TAG]?.papel === "carta");
-      recolherMesa(st, new Set(its.filter((i) => carta(i.metadata[TAG].carta)?.tipo === "arquivo" && Math.hypot(i.position.x - ab.x, i.position.y - ab.y) < 80).map((i) => i.metadata[TAG].carta)));
+      await limpar(st);
       break;
     }
-    case "vulto": if (!(await vultoResponde(st))) return; break;
+    // ---------- o fim de cada Alegação, na mão do mestre
+    case "derrubada": case "ficouDePe": {
+      const al = alegacaoNaMesa(st), caiu = p.acao === "derrubada";
+      if (!al) { avisar("Não tem Alegação na mesa.", "WARNING", "LOCAL"); return; }
+      if (st.depo) { avisar("Tem alguém depondo. Feche o depoimento primeiro.", "WARNING", "LOCAL"); return; }
+      const nome = carta(al).nome; await limpar(st); delete st.mesa[al]; delete st.contra; delete st.protesto;
+      const r = caiu ? "" : perderPaciencia(st), resta = st.montes.alegacoes.length;
+      if (!st.cont.paciencia || !resta) { if (st.cont.paciencia && caiu) fecharPonto(st, "rangers", `Caiu a última Alegação: ${nome}.`); } // o resto fecha no fim de executar
+      else if (caiu) avisar(`Alegação derrubada: ${nome}!`, "SUCCESS", "ALL", { t: "faixa", titulo: "Alegação derrubada!", txt: `Cai "${nome}". ${resta === 1 ? "Falta 1" : `Faltam ${resta}`} na pilha da escola.`, lado: "rangers" });
+      else avisar(`"${nome}" ficou de pé. ${r}`, "WARNING", "ALL", juiz("ORDEM!", `A alegação ficou de pé. ${r}`, false));
+      break;
+    }
+    // o ícone bate, mas a explicação não ligou a prova à Alegação: a carta volta e o jogador passa a vez
+    case "naoConvenceu": {
+      const c = ultimaCobertura(st); if (!c) { avisar("Nenhuma carta dos jogadores pra devolver.", "WARNING", "LOCAL"); return; }
+      st.cobs = st.cobs.filter((x) => x !== c);
+      if (c.abertura) {
+        const pos = naCena(st.ancora, "abertura"), its = await OBR.scene.items.getItems((i) => i.metadata?.[TAG]?.papel === "carta" && i.metadata[TAG].carta === c.carta);
+        st.mesa[c.carta].pos = pos; for (const i of its) ultimaPos.set(i.id, { ...pos });
+        if (its.length) await OBR.scene.items.updateItems(its.map((i) => i.id), (xs) => { for (const x of xs) x.position = pos; });
+      } else {
+        if (c.nova) st.provas = (st.provas ?? []).filter((x) => x !== c.carta);
+        if (st.vinc[c.de]) { delete st.mesa[c.carta]; (st.maos[c.de] ??= []).push(c.carta); } else descartar(st, c.carta); // quem jogou já saiu
+      }
+      const n = st.vinc[c.de] ?? "Jogador", txt = c.abertura ? `"${carta(c.carta).nome}" volta pra Abertura. ${n} passa a vez.` : `"${carta(c.carta).nome}" volta pra mão de ${n}, que passa a vez.`;
+      avisar(`Não convenceu! ${txt}`, "WARNING", "ALL", { t: "faixa", titulo: "Não convenceu!", txt, lado: "juiz" });
+      break;
+    }
+    case "usouAbertura": if (!st.mesa[p.carta]) return; (st.cobs ??= []).push({ carta: p.carta, de: p.por, abertura: true }); break;
+    case "figuras": st.semFiguras = !p.mostra; break;
+    case "vulto": if (!(await vultoResponde(st))) return; delete st.cobs; break; // se ele respondeu, a carta dos jogadores valeu
     case "perdeAlegacao": { const r = perderAlegacao(st); avisar(r, "SUCCESS", "ALL", { t: "faixa", titulo: "A escola recua!", txt: r, lado: "rangers" }); break; }
-    case "depor": if (!chamar(st, p.id, p.lado)) return; break;
+    case "depor": if (!chamar(st, p.id, p.lado, p.t)) return; break;
     case "perguntou": { const l = st.depo?.perguntou; if (!l) return; const i = l.indexOf(p.pid); if (i >= 0) l.splice(i, 1); else l.push(p.pid); break; }
     // ---------- PROTESTO: alguém aperta o botão na mão, mostra a prova e o mestre decide como juiz
     case "protestar": {
@@ -354,7 +399,7 @@ async function executar(p, deMestre) {
       // contradisse: a carta da mão é gasta e fica nos autos
       const mao = st.maos[pr?.quem];
       if (pr?.prova && mao?.includes(pr.prova)) { anexar(st, pr.prova); descartar(st, pr.prova); if (mao.length < MAO) comprar(st, "jogadores", pr.quem, 1); }
-      const pede = testemunha(st.depo.id).mentiras ?? 1; st.depo.mentiras++;
+      const pede = depoente(st.depo)?.mentiras ?? 1; st.depo.mentiras++;
       const falta = st.depo.mentiras < pede ? " Mas a testemunha ainda se segura." : "";
       avisar(`PROTESTO aceito! A mentira caiu.${falta}`, "SUCCESS", "ALL", juiz("ACEITO!", `A mentira caiu.${falta}`, true));
       if (!falta) fecharDepo(st, "virou");
@@ -396,8 +441,10 @@ async function executar(p, deMestre) {
     }
     case "porAlegacao": {
       if (carta(p.carta)?.tipo !== "alegacao") return;
+      if (!alegacaoNaMesa(st)) await limpar(st);                    // sobrou o Ataque da rodada passada
       tirar(st, p.carta);
-      st.mesa[p.carta] = { face: true, pos: await destino(st, p.carta, "alegacao") };
+      const vaga = Object.keys(st.mesa).some((id) => carta(id)?.tipo === "alegacao") ? await destino(st, p.carta, "alegacao") : naCena(st.ancora, "alegacao");
+      st.mesa[p.carta] = { face: true, pos: vaga };
       comecarAlegacao(st, p.carta);
       break;
     }
@@ -443,8 +490,14 @@ async function executar(p, deMestre) {
       }
       mao.splice(mao.indexOf(p.carta), 1);
       st.mesa[p.carta] = { face: p.face !== false, pos: onde ?? await destino(st, p.carta, p.slot) };
-      const k = carta(p.carta); if (p.face !== false) anexar(st, p.carta);
-      if (k.tipo === "escola") st.ultimaE = k.icones;
+      const k = carta(p.carta), nova = !(st.provas ?? []).includes(p.carta); if (p.face !== false) anexar(st, p.carta);
+      if (k.tipo === "escola") {
+        // arrastada na mão, a carta do Vulto responde ao Ataque que está na mesa ou retruca a Alegação, igual ao botão
+        const at = Object.keys(st.mesa).find((id) => carta(id)?.tipo === "ataque"), alvo = at ?? alegacaoNaMesa(st);
+        st.ultimaE = k.icones; if (alvo) st.mesa[p.carta].alvo = alvo;
+        if (at) st.mesa[at].respondido = true; else if (alvo) st.retrucas = (st.retrucas ?? 0) + 1;
+        delete st.cobs;
+      } else if (de !== "escola") (st.cobs ??= []).push({ carta: p.carta, de, nova });
       avisar(`${nomeDe(st, de)} jogou: ${p.face === false ? "uma carta virada" : k.nome}`, de === "escola" ? "WARNING" : "SUCCESS");
       if (p.comprar !== false && de !== "escola" && mao.length < MAO) comprar(st, "jogadores", de, 1);
       break;
@@ -478,6 +531,10 @@ async function executar(p, deMestre) {
     case "descartar": if (st.mesa[p.carta]) descartar(st, p.carta); break;
     default: return;
   }
+  // o ponto acaba por qualquer caminho: botão, depoimento, protesto negado ou bolinha marcada na sala
+  if (st.fim === "escola" && st.cont.paciencia) delete st.fim;       // o mestre devolveu a paciência
+  if (st.ponto && !st.fim && !st.cont.paciencia) fecharPonto(st, "escola", "A paciência do juiz acabou.");
+  else if (st.ponto && !st.fim && st.nAleg && !st.depo && !st.montes.alegacoes.length && !alegacaoNaMesa(st)) fecharPonto(st, "rangers", "A escola não tem mais Alegações.");
   await OBR.scene.setMetadata({ [TAG]: st });
   await sincronizar(st);
 }
@@ -509,6 +566,17 @@ export async function sincronizar(st) {
       await sincronizarUmaVez(st);
     } while (sincronizando === "de novo");
   } finally { sincronizando = false; }
+}
+function figurasDaSala(st) {
+  const r = new Map(); if (st.semFiguras) return r;
+  const por = (q, foto, [x, y, alt], nome, z) => r.set(q, { url: urlFigura(foto), w: foto.w ?? 360, h: foto.h ?? 440, alt: foto.w ? Math.min(alt, (alt * 1.1 * foto.h) / foto.w) : alt, pos: { x: st.ancora.x + x * ESCALA, y: st.ancora.y + y * ESCALA }, nome, z });
+  const d = st.depo, t = depoente(d);
+  por("juiz", "juiz", LUGARES.juiz, "o juiz", 1); por("vulto", "vulto", LUGARES.vulto, "Dr. Vulto", 3);
+  if (d?.id !== "clavell") por("clavell", "clavell", LUGARES.cliente, "Diretor Clavell", 2);
+  if (t?.foto) por("testemunha", t.foto, LUGARES.testemunha, t.nome, 1);
+  const time = ["Miles", ...PERSONAGENS.filter((n) => ligados(st).some((pid) => st.vinc[pid] === n))];
+  time.forEach((n, i) => por(n, n.toLowerCase(), LUGARES.rangers(i), n, 2 + i));
+  return r;
 }
 async function sincronizarUmaVez(st) {
   const itens = await OBR.scene.items.getItems((i) => i.metadata?.[TAG]);
@@ -563,6 +631,10 @@ async function sincronizarUmaVez(st) {
         .metadata(meta({ papel: "pip", grupo: g, i })).build());
     }
   }
+  // os personagens na sala: juiz, Miles, Vulto e o cliente dele, quem está ligado agora e quem está depondo
+  const quer = figurasDaSala(st), figs = por((x) => x.papel === "figura");
+  for (const it of figs) { const f = quer.get(it.metadata[TAG].q); if (!f || it.image.url !== f.url || Math.hypot(it.position.x - f.pos.x, it.position.y - f.pos.y) > 1) apagar.push(it.id); else quer.delete(it.metadata[TAG].q); }
+  for (const [q, f] of quer) novos.push(await imagem(f.url, f.w, f.h, (f.alt * f.w) / f.h * ESCALA, { pos: f.pos, offset: { x: f.w / 2, y: f.h }, locked: true, semClique: true, nome: `Tribunal: ${f.nome}`, meta: meta({ papel: "figura", q }), z: f.z }));
   // cartas na mesa
   const naMesa = por((x) => x.papel === "carta");
   for (const it of naMesa) {
@@ -642,6 +714,8 @@ async function aoMudarItens(itens) {
     const alvo = melhor ? naCena(st.ancora, melhor) : it.position;
     ultimaPos.set(it.id, { ...alvo });
     if (melhor && dist > 1) ajustes.push([it.id, alvo]);
+    const ab = naCena(st.ancora, "abertura");
+    if (melhor?.startsWith("cob") && antes && carta(m.carta)?.tipo === "arquivo" && Math.hypot(antes.x - ab.x, antes.y - ab.y) < 90) enfileirar({ acao: "usouAbertura", carta: m.carta, por }, true);
   }
   if (ajustes.length) await OBR.scene.items.updateItems(ajustes.map((a) => a[0]), (its) => { for (const it of its) { const a = ajustes.find((x) => x[0] === it.id); it.position = a[1]; } });
   for (const id of descartes) enfileirar({ acao: "descartar", carta: id }, true);
