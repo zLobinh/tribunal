@@ -70,13 +70,13 @@ export const CARTAS = [
   c("a10", "ataque", "Perguntou pros Pokémon?", ["pokemon"], "\"O senhor diz que ela não liga pros Pokémon. Qual deles reclamou?\"", { so: 3 }),
   c("a11", "ataque", "Por que só agora?", ["papel"], "\"A escola não puniu a Lyra na época. Por que quer a licença dela agora?\"", { so: 3 }),
   c("a12", "ataque", "Fria ou impulsiva?", ["testemunho"], "\"Decida, doutor. Quem é fria pensa antes. Quem é impulsiva não pensa.\"", { so: 3 }),
-  // ---------- Arquivo do Miles (6)
-  c("m01", "arquivo", "Livrinho da Liga", ["papel"], "\"Tera Raid: desafio difícil, nunca letal.\""),
-  c("m02", "arquivo", "Monitor que nunca desligou", ["cristal", "foto"], "Um pico gravado no dia e na hora da raid."),
-  c("m03", "arquivo", "Cristal aceso sozinho", ["cristal"], "Aquela raid não precisava de Tera Orb. Estava aberta pra quem passasse."),
-  c("m04", "arquivo", "Ficha da enfermaria", ["papel", "testemunho"], "Mandada para a Direção no dia seguinte."),
-  c("m06", "arquivo", "A outra rubrica", ["papel"], "Uma circular da Direção, assinada com o mesmo \"C.\""),
-  c("m07", "arquivo", "A caneca do Rodrigo", ["coringa"], "Nunca apareceu.", { nota: "Só vale se a mesa rir." }),
+  // ---------- Arquivo do Miles (6): o que só um advogado conseguiria juntar. Os fatos vêm dos documentos do laboratório e das sessões
+  c("m01", "arquivo", "A verba aprovada", ["papel", "testemunho"], "A Direção negou dinheiro pra pesquisa da Profa. Sada. Depois viu os dados e aprovou."),
+  c("m02", "arquivo", "Gerador até 2027", ["foto", "cristal"], "O laboratório ainda tem energia. Um dos monitores continua ligado, no gráfico de picos."),
+  c("m03", "arquivo", "Relatório Interno nº 1", ["papel", "cristal"], "Em 09/2017, a Profa. Sada escreveu pra Direção: os cristais atraem a energia dos Pokémon."),
+  c("m04", "arquivo", "O termo assinado", ["papel", "coracao"], "A Lyra assinou o termo que tirava a licença dela. A Teca desceu lá com ela e abriu este processo."),
+  c("m06", "arquivo", "A expulsão do Ludger", ["papel", "testemunho"], "O Clavell assinou a carta com um \"C.\" igual ao do pedido de lacre de 2018."),
+  c("m07", "arquivo", "A caneca sumida", ["coringa"], "Bilhete no laboratório: \"Rodrigo, devolve a minha caneca. N.D.\"", { nota: "Só vale se a mesa rir." }),
   // ---------- escola: Alegações (16). Nos pontos 1 e 2 o Vulto só precisa que a culpa NÃO seja da escola (não aponta culpado).
   // Só no ponto 3 ele acusa a Lyra. Todo texto é fala pronta pro mestre ler. Ele é advogado da LIGA: o Clavell é "meu cliente".
   // Os avisos só do mestre ficam no vault, na ficha "Avisos do mestre" (quadro.js). Nada de segredo aqui: o repositório é público.
@@ -129,12 +129,12 @@ export const CARTAS = [
 // ---------- as provas que batem de frente em cada Alegação (o ícone serve E o fato responde). As outras até cabem, mas pedem mais lábia.
 // Só serve de aviso: o botão do mestre mostra quantas estão nas mãos. A compra é sorte pura.
 export const BATE = {
-  p1a: ["j01", "j05", "j08", "j17", "j21", "j22"], p1b: ["j01", "j05", "j11", "j17", "j20", "j21", "m06"],
-  p1c: ["j04", "j07", "j08", "j16", "j22", "j23", "j36", "m02"], p1d: ["j01", "j05", "j20", "j21", "j23", "j36", "m06"],
+  p1a: ["j01", "j05", "j08", "j17", "j21", "j22"], p1b: ["j01", "j05", "j11", "j17", "j20", "j21", "m03", "m06"],
+  p1c: ["j04", "j07", "j08", "j16", "j22", "j23", "j36", "m02"], p1d: ["j01", "j05", "j20", "j21", "j23", "j36", "m01", "m06"],
   p2a: ["j01", "j07", "j10", "j16", "j25"], p2b: ["j01", "j07", "j10", "j22", "j25"],
   p2c: ["j02", "j03", "j12", "j13", "j14", "j16", "j20", "j24", "m02", "m03"], p2d: ["j02", "j03", "j12", "j13", "j14", "j15", "j18", "j24", "m03"],
-  p2e: ["j01", "j02", "j17", "j19", "j22"], p2f: ["j01", "j03", "j15", "j17", "j20", "j21", "j24"],
-  p3a: ["j18", "j27", "j32", "j35"], p3c: ["j27", "j29", "j31", "j33", "j35"], p3d: ["j19", "j29", "j30", "j31", "j33", "j34"], p3e: ["j27", "j29", "j31", "j33", "j35"],
+  p2e: ["j01", "j02", "j17", "j19", "j22"], p2f: ["j01", "j03", "j15", "j17", "j20", "j21", "j24", "m01", "m03"],
+  p3a: ["j18", "j27", "j32", "j35"], p3c: ["j27", "j29", "j31", "j33", "j35", "m04"], p3d: ["j19", "j29", "j30", "j31", "j33", "j34", "m04"], p3e: ["j27", "j29", "j31", "j33", "j35", "m04"],
 };
 export const bate = (al, id) => !!BATE[al]?.includes(id) || (carta(id)?.tipo === "mesa" && !!carta(al)?.icones.includes("coracao"));
 export const valeNo = (k, n) => !k?.so || [].concat(k.so).includes(n);

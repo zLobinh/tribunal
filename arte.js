@@ -216,6 +216,7 @@ async function tapete() {
     await casa(S.retruca.x, S.retruca.y, laranja, "game-icons:raven", "RETRUCA"),
     await casa(S.cob1.x, S.cob1.y, verde, "game-icons:scroll-unfurled", "COBERTURA"),
     await casa(S.cob2.x, S.cob2.y, verde, "game-icons:scroll-unfurled", "COBERTURA"),
+    await casa(S.cob3.x, S.cob3.y, verde, "game-icons:scroll-unfurled", "COBERTURA"),
     await casa(S.alegacoes.x, S.alegacoes.y, "#ff9a8a", "game-icons:stamper", "PILHA"),
     await casa(S.truques.x, S.truques.y, "#c9b6ee", "game-icons:raven", "TRUQUES"),
     await casa(S.escola.x, S.escola.y, laranja, "game-icons:orange", "BARALHO"),
@@ -224,8 +225,8 @@ async function tapete() {
   const rot = [
     rotulo(S.arquivo.x, S.arquivo.y + 140, "ARQUIVO DO MILES"), rotulo(S.abertura.x, S.abertura.y + 140, "ABERTURA"),
     rotulo(S.jogadores.x, S.jogadores.y + 140, "BARALHO", verde), rotulo(S.descJ.x, S.descJ.y + 140, "DESCARTE", verde),
-    rotulo(S.alegacao.x, S.alegacao.y + 150, "EM JULGAMENTO", "#ffb0a0"),
-    rotulo((S.cob1.x + S.cob2.x) / 2, S.cob1.y + 140, "COBERTURAS · CARTA PESADA PEDE AS DUAS", verde),
+    rotulo(S.alegacao.x, S.alegacao.y + 135, "EM JULGAMENTO", "#ffb0a0"),
+    rotulo((S.cob1.x + S.cob2.x) / 2, S.cob1.y + 140, "1 PROVA POR ÍCONE PEDIDO", verde), rotulo(S.cob3.x, S.cob3.y + 140, "APÓS A RETRUCA", verde),
     rotulo(S.alegacoes.x, S.alegacoes.y + 140, "PILHA DO PONTO", "#ffb0a0"), rotulo(S.truques.x, S.truques.y + 140, "TRUQUES", "#c9b6ee"),
     rotulo(S.escola.x, S.escola.y + 140, "DEFESAS DA ESCOLA", laranja), rotulo(S.descE.x, S.descE.y + 140, "DESCARTE", laranja),
   ].join("");
@@ -247,15 +248,15 @@ async function tapete() {
 const REGRAS = {
   "guia-rodada": { titulo: "A Rodada", cor: "laranja", linhas: [
     ["1", "#ff9a8a", "A ESCOLA ACUSA", "O Vulto põe uma Alegação na mesa."],
-    ["2", "#bfe3a3", "VOCÊS COBREM", "Joguem uma Prova do mesmo ícone e convençam o juiz. Dois ícones, duas cartas."],
+    ["2", "#bfe3a3", "VOCÊS COBREM", "Joguem 1 Prova pra cada ícone pedido e convençam o juiz. Só o ícone igual não basta."],
     ["game-icons:return-arrow", "#ff9a8a", "NÃO CONVENCEU?", "Faltou ligar a prova à acusação: ela volta pra sua mão e você passa a vez."],
-    ["3", "#ffc58a", "A ESCOLA RETRUCA", "Uma vez por Alegação, com o mesmo ícone. Aí vocês cobrem de novo."],
+    ["3", "#ffc58a", "A ESCOLA RETRUCA", "Uma vez por Alegação, com o mesmo ícone. Aí vocês cobrem de novo, com mais 1 Prova."],
     ["4", "#bfe3a3", "VOCÊS ATACAM", "Joguem um Ataque. Sem o ícone que ele pede, a escola perde uma Alegação."],
     ["!", "#ff5a3c", "NINGUÉM RESPONDEU?", "O juiz perde 1 de paciência. Se ela zerar, o ponto é da escola."],
   ], pe: ["ACABARAM AS ALEGAÇÕES? PONTO DE VOCÊS", "Cada um joga 1 carta. Só repete se faltar o ícone."] },
   "guia-casas": { titulo: "As Casas", cor: "azul", linhas: [
     ["game-icons:stamper", "#ff9a8a", "ALEGAÇÃO", "A acusação que está em julgamento agora."],
-    ["game-icons:scroll-unfurled", "#bfe3a3", "COBERTURA", "As Provas de vocês. O ícone abre a porta, mas quem derruba é a explicação."],
+    ["game-icons:scroll-unfurled", "#bfe3a3", "COBERTURA", "1 Prova por ícone pedido, e mais 1 se a escola retrucar. Prova a mais não conta."],
     ["game-icons:raven", "#ffc58a", "RETRUCA", "A resposta da escola, à cobertura ou ao Ataque de vocês."],
     ["game-icons:magnifying-glass", "#bfe3a3", "ATAQUE", "A cobrança de vocês: a escola prova ou perde uma Alegação."],
     ["game-icons:open-folder", "#f6df96", "ABERTURA E ARQUIVO", "Provas do Miles. A que está na Abertura, qualquer um de vocês pode usar."],

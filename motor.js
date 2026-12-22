@@ -40,7 +40,9 @@ async function posicoesNaMesa() {
 const livre = (ocup, p) => !ocup.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < 80);
 async function destino(st, id, slotPedido) {
   const k = carta(id), ocup = await posicoesNaMesa();
-  const por = { defesa: ["cob1", "cob2"], arquivo: ["cob1", "cob2"], mesa: ["cob1", "cob2"], ataque: ["ataque"], escola: ["retruca"], alegacao: ["alegacao"], truque: ["retruca"] }[k.tipo] ?? ["cob1"];
+  // depois da Retruca, a cobertura nova tem casa própria
+  const cob = st.retrucas && retrucaNaMesa(st) ? ["cob3", "cob2", "cob1"] : ["cob1", "cob2", "cob3"];
+  const por = { defesa: cob, arquivo: cob, mesa: cob, ataque: ["ataque"], escola: ["retruca"], alegacao: ["alegacao"], truque: ["retruca"] }[k.tipo] ?? ["cob1"];
   const lista = slotPedido ? [slotPedido] : por;
   for (const s of lista) { const p = naCena(st.ancora, s); if (livre(ocup, p)) return p; }
   const p = naCena(st.ancora, lista[0]);
@@ -693,7 +695,7 @@ async function sincronizarUmaVez(st) {
 }
 
 // ---------- arrastar: encaixa nas casas e descarta quando solta no descarte
-const ENCAIXES = ["abertura", "ataque", "alegacao", "retruca", "cob1", "cob2", "descJ", "descE"];
+const ENCAIXES = ["abertura", "ataque", "alegacao", "retruca", "cob1", "cob2", "cob3", "descJ", "descE"];
 function casaPerto(st, p, raio) {
   let melhor = null, dist = raio;
   for (const s of ENCAIXES) { const q = naCena(st.ancora, s), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < dist) { dist = d; melhor = s; } }

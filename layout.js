@@ -24,7 +24,7 @@ export const MESA_SLOTS = {
   jogadores: { x: 125, y: 480 }, descJ: { x: 305, y: 480 },
   ataque: { x: 533, y: 230 }, alegacao: { x: 780, y: 236 }, retruca: { x: 1027, y: 230 },
   truqueNaMesa: { x: 1070, y: 480 },   // o Truque que o mestre usou nesta Alegação
-  cob1: { x: 680, y: 480 }, cob2: { x: 880, y: 480 },
+  cob3: { x: 520, y: 480 }, cob1: { x: 690, y: 480 }, cob2: { x: 860, y: 480 }, // cob3: a cobertura nova, depois da Retruca
   alegacoes: { x: 1241, y: 230 }, truques: { x: 1431, y: 230 },
   escola: { x: 1241, y: 480 }, descE: { x: 1431, y: 480 },
 };
