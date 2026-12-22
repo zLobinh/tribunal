@@ -37,6 +37,7 @@
     <div class="linha"><button class="forte" id="bMontar">MONTAR AQUI</button><button id="bIr">IR PRO TRIBUNAL</button><button id="bTirar">TIRAR</button></div>
     <div class="peq">"Montar aqui" põe a sala e o tapete onde a sua tela está olhando agora.</div>
     <div id="info"></div>
+    <div id="perm" class="peq" style="color:#ff8a7a" hidden>Os jogadores não têm permissão de mover Props nesta sala, então podem não conseguir arrastar as cartas. Libere nas permissões da sala do Owlbear.</div>
   </section>
   <section><h2>ROTEIRO</h2>
     <p class="peq" style="margin:0"><b>Antes:</b> ligue cada jogador ao personagem e escreva as cartas da mesa (lá embaixo).</p>
@@ -48,15 +49,15 @@
       5. <b>Questão um.</b> "Houve negligência?" Clique em INICIAR PONTO 1: o Miles distribui as provas (todo mundo compra 3) e anexa a primeira aos autos (a Abertura).</p>
     <p class="peq" style="margin:6px 0 0"><b>Cada ponto</b><br>
       6. Os Rangers falam primeiro. O Vulto responde: o ponto sempre começa pela Alegação de abertura, e depois você escolhe entre as 3 de cima.<br>
-      7. Os jogadores jogam pela janela da mão. A escola responde pela aba ESCOLA da sua mão.<br>
-      8. Marque placar e paciência. No fim, o juiz decide a questão e bate o martelo. "Recesso." Depois, anuncie a próxima questão ("Questão dois: quem matou o Bronzor?") e inicie o ponto.</p>
+      7. Os jogadores arrastam as cartas da mão (embaixo do tapete) pra mesa. A mão da escola é a primeira bandeja; as dos jogadores ficam logo abaixo dela.<br>
+      8. Marque placar, paciência e Preparo (os dois últimos voltam pra 3 a cada ponto). Quando a paciência chegar a 1, a partir do ponto 2, use TESTEMUNHA SURPRESA. No fim, o juiz decide a questão e bate o martelo. "Recesso." Depois, anuncie a próxima questão ("Questão dois: quem matou o Bronzor?") e inicie o ponto.</p>
     <p class="peq" style="margin:6px 0 0">No tapete: arraste um monte pra puxar a carta de cima. Arraste uma carta pra uma casa que ela encaixa, ou pro descarte. Botão direito numa carta: virar, pegar, descartar. Botão direito numa bolinha da sala: marcar.</p>
   </section>
   <section><h2>PLACAR E PACIÊNCIA</h2><div id="conts"></div></section>
   <section><h2>QUEM É QUEM</h2><div id="vinc"></div><div class="peq">Ligue cada jogador da sala ao personagem dele. A mão é de quem está ligado.</div></section>
   <section><h2>A PARTIDA</h2>
     <div class="linha"><button class="verde" data-p="1">INICIAR PONTO 1</button><button class="verde" data-p="2">PONTO 2</button><button class="verde" data-p="3">PONTO 3</button></div>
-    <div class="peq">Iniciar um ponto: recolhe a mesa, devolve os descartes, monta a pilha de Alegações, cada jogador compra 3, a escola completa 3 e o Miles abre 1 carta do Arquivo.</div>
+    <div class="peq">Iniciar um ponto: recolhe a mesa, devolve os descartes, monta a pilha de Alegações, cada jogador compra 3, a escola completa 3, o Miles abre 1 carta do Arquivo, e a paciência e o Preparo voltam pra 3.</div>
     <div class="linha"><button id="bLimpar">LIMPAR A MESA</button><button id="bRecesso">RECESSO</button></div>
     <div class="peq">Limpar: as cartas da mesa vão pros descartes. Recesso: limpa e devolve os descartes pros baralhos.</div>
     <div class="linha"><button id="bPreparar">ZERAR TUDO</button><span class="peq">(2 cliques: esvazia mãos e mesa, reembaralha, zera o placar)</span></div>
@@ -64,6 +65,7 @@
   <section><h2>O VULTO SE DEFENDE</h2>
     <div class="peq">Cada ponto começa pela Alegação de abertura, sempre a mesma. Depois aparecem as 3 de cima: escolha a que responde ao que os Rangers acabaram de provar. O fecho (Clavell, Esconderam o caso, O Kilowattrel) só aparece quando for a última.</div>
     <div id="opcoes"></div>
+    <div class="linha"><button id="bTest" title="Põe na pilha uma Alegação do meio do próximo ponto. Não dispara no ponto 3.">TESTEMUNHA SURPRESA</button></div>
     <div class="linha"><button id="bInapta">PÔR A INAPTA NA PILHA</button><select id="sAleg" style="flex:1"></select><button id="bPorAleg">PÔR</button></div>
   </section>
   <section><h2>DAR UMA CARTA</h2>
@@ -76,7 +78,7 @@
 </div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "11");
+const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "12");
 const { TAG, pedir } = await import(`./comum.js?v=${V}`);
 const { PERSONAGENS, idMesa, CARTAS } = await import(`./cartas.js?v=${V}`);
 const CONT = [["placar", "Placar dos Rangers", 3], ["paciencia", "Paciência do juiz", 3], ["preparo", "Preparo", 3]];
@@ -157,6 +159,7 @@ $("#bIr").onclick = async () => {
 };
 $("#bTirar").onclick = () => pedir(OBR, "desmontar");
 document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => pedir(OBR, "iniciarPonto", { n: +b.dataset.p })));
+$("#bTest").onclick = () => pedir(OBR, "testemunha");
 $("#bInapta").onclick = () => pedir(OBR, "inapta");
 $("#bRecesso").onclick = () => pedir(OBR, "recesso");
 $("#bMao").onclick = () => OBR.broadcast.sendMessage("futuropoke.tribunal/irPraMao", {}, { destination: "LOCAL" });
@@ -164,9 +167,9 @@ $("#bLimpar").onclick = () => pedir(OBR, "limparMesa");
 $("#bPorAleg").onclick = () => $("#sAleg").value && pedir(OBR, "porAlegacao", { carta: $("#sAleg").value });
 let armado = 0;
 $("#bPreparar").onclick = (e) => {
-  if (Date.now() - armado < 4000) { pedir(OBR, "preparar"); armado = 0; e.target.textContent = "REEMBARALHAR TUDO"; return; }
+  if (Date.now() - armado < 4000) { pedir(OBR, "preparar"); armado = 0; e.target.textContent = "ZERAR TUDO"; return; }
   armado = Date.now(); e.target.textContent = "CLIQUE DE NOVO PRA CONFIRMAR";
-  setTimeout(() => { if (armado) e.target.textContent = "REEMBARALHAR TUDO"; }, 4000);
+  setTimeout(() => { if (armado) e.target.textContent = "ZERAR TUDO"; }, 4000);
 };
 $("#bDar").onclick = () => pedir(OBR, "dar", { monte: $("#dMonte").value, para: $("#dPara").value });
 $("#eEu").onclick = () => pedir(OBR, "entregarMesa", { sub: "eu" });
@@ -191,6 +194,8 @@ OBR.onReady(async () => {
   if (!gm) return;
   const ler = (m) => { st = m[TAG] ?? null; desenhar(); };
   OBR.scene.onMetadataChange(ler);
+  const verPerm = (ps) => { $("#perm").hidden = ps.includes("PROP_UPDATE"); };
+  try { verPerm(await OBR.room.getPermissions()); OBR.room.onPermissionsChange(verPerm); } catch (e) { console.warn("[tribunal] permissões", e); }
   OBR.party.onChange((ps) => { jogadores = ps; desenhar(); });
   jogadores = await OBR.party.getPlayers();
   if (await OBR.scene.isReady()) ler(await OBR.scene.getMetadata());

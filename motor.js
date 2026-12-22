@@ -1,8 +1,8 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, carta, idMesa, DONO } from "./cartas.js?v=11";
-import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=11";
-import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=11";
+import { CARTAS, carta, idMesa, DONO } from "./cartas.js?v=12";
+import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=12";
+import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=12";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -58,13 +58,18 @@ function comprar(st, monte, para, n = 1) {
   for (let i = 0; i < n && st.montes[monte]?.length; i++) { st.maos[para].push(st.montes[monte].pop()); pegou++; }
   return pegou;
 }
-function alegacoesDoPonto(n) {
-  const ks = CARTAS.filter((k) => k.tipo === "alegacao" && k.ponto === n && !k.inapta);
+function alegacoesDoPonto(n, usadas = []) {
+  const ks = CARTAS.filter((k) => k.tipo === "alegacao" && k.ponto === n && !k.inapta && !usadas.includes(k.id));
   // fecho (chefão) fixo no fundo, abertura fixa no topo, o meio embaralhado
   const fim = (k) => k.chefe || k.fecha;
   const fecho = ks.filter(fim).map((k) => k.id), abre = ks.filter((k) => k.abre).map((k) => k.id);
   const meio = embaralhar(ks.filter((k) => !fim(k) && !k.abre).map((k) => k.id));
   return [...fecho, ...meio, ...abre]; // o fim da lista é o topo
+}
+// entra uma Alegação a mais na pilha: por cima, mas sem tampar a abertura do ponto
+function entrarNaPilha(st, id) {
+  const p = st.montes.alegacoes;
+  if (carta(p.at(-1))?.abre) p.splice(p.length - 1, 0, id); else p.push(id);
 }
 function recolherMesa(st) {
   for (const id of Object.keys(st.mesa)) {
@@ -90,7 +95,7 @@ export const CONTADORES = {
   paciencia: { max: 3, r: 20, cor: "#ff5a3c", nome: "Paciência do juiz", ...CONTADORES_SALA.paciencia },
   preparo: { max: 3, r: 20, cor: "#a6d77a", nome: "Preparo", ...CONTADORES_SALA.preparo },
 };
-const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "recesso", "entregarMesa", "vincular", "texto", "inapta", "dar", "base"]);
+const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "testemunha", "recesso", "entregarMesa", "vincular", "texto", "inapta", "dar", "base"]);
 async function executar(p, deMestre) {
   if (SO_MESTRE.has(p.acao) && !deMestre) return;
   let st = await ler();
@@ -109,7 +114,10 @@ async function executar(p, deMestre) {
     case "texto": if (p.txt?.trim()) st.textos[p.id] = p.txt.trim(); else delete st.textos[p.id]; break;
     case "iniciarPonto": {
       const n = p.n; recesso(st);
-      st.montes.alegacoes = alegacoesDoPonto(n);
+      // a Testemunha surpresa já gastou uma Alegação deste ponto? Ela não volta (recomeçar um ponto anterior libera)
+      st.usadas = (st.usadas ?? []).filter((id) => carta(id)?.ponto <= n);
+      st.montes.alegacoes = alegacoesDoPonto(n, st.usadas);
+      st.cont = { ...(st.cont ?? { placar: 0 }), paciencia: 3, preparo: 3 };  // os dois são por ponto
       for (const pid of Object.keys(st.vinc)) comprar(st, "jogadores", pid, 3);
       comprar(st, "escola", "escola", Math.max(0, 3 - (st.maos.escola?.length ?? 0)));
       const ab = st.montes.arquivo.pop();
@@ -134,7 +142,18 @@ async function executar(p, deMestre) {
       avisar(`A escola alega: ${carta(p.carta).nome}! ${carta(p.carta).texto}`, "WARNING");
       break;
     }
-    case "inapta": if (!st.montes.alegacoes.includes("p3e") && !st.mesa.p3e) { st.montes.alegacoes.push("p3e"); avisar("Entrou uma nova Alegação na pilha.", "WARNING"); } break;
+    case "testemunha": {
+      // Truque do Vulto: uma Alegação do meio do próximo ponto (a abertura e o fecho de lá continuam no lugar)
+      if (!st.ponto || st.ponto >= 3) return avisar("Testemunha surpresa: não há próximo ponto, o truque não dispara.", "WARNING", "LOCAL");
+      if ((st.usadas ?? []).some((id) => carta(id)?.ponto === st.ponto + 1)) return avisar("A Testemunha surpresa já entrou neste ponto.", "WARNING", "LOCAL");
+      const meio = CARTAS.filter((k) => k.tipo === "alegacao" && k.ponto === st.ponto + 1 && !k.abre && !k.fecha && !k.chefe && !k.inapta && !st.mesa[k.id]);
+      if (!meio.length) return;
+      const id = embaralhar(meio)[0].id;
+      (st.usadas ??= []).push(id); entrarNaPilha(st, id);
+      avisar("Testemunha surpresa! A escola ganhou mais uma Alegação.", "WARNING");
+      break;
+    }
+    case "inapta": if (!st.montes.alegacoes.includes("p3e") && !st.mesa.p3e) { entrarNaPilha(st, "p3e"); avisar("Entrou uma nova Alegação na pilha.", "WARNING"); } break;
     case "entregarMesa": {
       for (const [pid, pers] of Object.entries(st.vinc)) {
         const id = idMesa(p.sub, pers);
@@ -381,5 +400,8 @@ export async function iniciar(_OBR, _SDK) {
     enfileirar(ev.data, deMestre);
   });
   OBR.scene.items.onChange((its) => { fila = fila.then(() => aoMudarItens(its)).catch((e) => console.error("[tribunal] encaixe", e)); });
-  const st = await ler(); if (st) await sincronizar(st);
+  // a sala pode abrir sem cena, ou a cena pode demorar: só lê quando ela estiver pronta
+  const comecar = () => { fila = fila.then(async () => { if (!(await OBR.scene.isReady())) return; const st = await ler(); if (st) await sincronizar(st); }).catch((e) => console.error("[tribunal] início", e)); };
+  OBR.scene.onReadyChange((pronta) => { ultimaPos.clear(); if (pronta) comecar(); });
+  comecar();
 }
