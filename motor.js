@@ -1,11 +1,11 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha } from "./cartas.js?v=16";
-import { avisoDe } from "./quadro.js?v=16";
-import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=16";
-import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=16";
-import { chegou, mexer } from "./falas.js?v=16";
-import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=16";
+import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha } from "./cartas.js?v=17";
+import { avisoDe } from "./quadro.js?v=17";
+import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=17";
+import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=17";
+import { chegou, mexer } from "./falas.js?v=17";
+import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=17";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -62,7 +62,7 @@ function descartar(st, id) {
   else if (k.tipo === "escola") st.montes.descE.push(id);
   else st.montes.descJ.push(id);
 }
-// tamanho da mão, igual pra todos. O jogador repõe quando joga; o Vulto só quando faz uma Alegação nova:
+// tamanho da mão, igual pra todos. O jogador repõe quando a jogada é resolvida; o Vulto só quando faz uma Alegação nova:
 // retrucar gasta o que ele teria pra responder ao Ataque
 const MAO = 3;
 const doBaralho = (id) => ["defesa", "ataque"].includes(carta(id)?.tipo);
@@ -74,7 +74,13 @@ function reporBaralho(st, monte) {
   st.montes[monte] = embaralhar(st.montes[desc].filter(serve));
   st.montes[desc] = st.montes[desc].filter((id) => !serve(id));
 }
-const completar = (st, monte, para) => comprar(st, monte, para, Math.max(0, MAO - (st.maos[para]?.length ?? 0)));
+// quem jogou só compra quando a prova vale: até o mestre julgar, a compra fica pendente em st.cobs
+const devendo = (st, para) => (st.cobs ?? []).filter((c) => c.de === para && !c.abertura).length;
+const completar = (st, monte, para) => comprar(st, monte, para, Math.max(0, MAO - (st.maos[para]?.length ?? 0) - devendo(st, para)));
+function acertarCompras(st) {
+  for (const c of st.cobs ?? []) if (!c.abertura && st.vinc[c.de] && (st.maos[c.de]?.length ?? 0) < MAO) comprar(st, "jogadores", c.de, 1);
+  delete st.cobs;
+}
 // começo do ponto n: saem as provas exclusivas dos outros pontos (inclusive das mãos) e entram as deste
 function trocarProvas(st, n) {
   const fica = (id) => !doBaralho(id) || !carta(id).so || carta(id).so === n;
@@ -162,10 +168,10 @@ function chamar(st, id, lado, nova) {
 }
 // fim da rodada: recolhe a mesa; a prova que ainda está na Abertura fica
 async function limpar(st) {
+  acertarCompras(st);
   // a posição que vale é a do item na cena: a Abertura arrastada pra Cobertura foi usada
   const ab = naCena(st.ancora, "abertura"), its = await OBR.scene.items.getItems((i) => i.metadata?.[TAG]?.papel === "carta");
   recolherMesa(st, new Set(its.filter((i) => carta(i.metadata[TAG].carta)?.tipo === "arquivo" && Math.hypot(i.position.x - ab.x, i.position.y - ab.y) < 80).map((i) => i.metadata[TAG].carta)));
-  delete st.cobs;
 }
 function fecharPonto(st, quem, txt) {
   st.fim = quem; delete st.protesto; delete st.depo;
@@ -273,7 +279,7 @@ function recolherMesa(st, ficam = null) {
   }
 }
 function recesso(st) {
-  recolherMesa(st); delete st.protesto; delete st.contra; delete st.cobs;
+  acertarCompras(st); recolherMesa(st); delete st.protesto; delete st.contra;
   if (st.bolso) { st.montes.arquivo.unshift(...st.bolso.ids); delete st.bolso; }
   // as provas usadas pelos jogadores ficam no descarte: só voltam se o baralho acabar
   st.montes.arquivo = embaralhar([...st.montes.arquivo, ...st.montes.descJ.filter((id) => carta(id)?.tipo === "arquivo")]);
@@ -362,7 +368,7 @@ async function executar(p, deMestre) {
     }
     case "usouAbertura": if (!st.mesa[p.carta]) return; (st.cobs ??= []).push({ carta: p.carta, de: p.por, abertura: true }); break;
     case "figuras": st.semFiguras = !p.mostra; break;
-    case "vulto": if (!(await vultoResponde(st))) return; delete st.cobs; break; // se ele respondeu, a carta dos jogadores valeu
+    case "vulto": if (!(await vultoResponde(st))) return; acertarCompras(st); break; // se ele respondeu, a carta dos jogadores valeu
     case "perdeAlegacao": { const r = perderAlegacao(st); avisar(r, "SUCCESS", "ALL", { t: "faixa", titulo: "A escola recua!", txt: r, lado: "rangers" }); break; }
     case "depor": if (!chamar(st, p.id, p.lado, p.t)) return; break;
     case "perguntou": { const l = st.depo?.perguntou; if (!l) return; const i = l.indexOf(p.pid); if (i >= 0) l.splice(i, 1); else l.push(p.pid); break; }
@@ -496,10 +502,9 @@ async function executar(p, deMestre) {
         const at = Object.keys(st.mesa).find((id) => carta(id)?.tipo === "ataque"), alvo = at ?? alegacaoNaMesa(st);
         st.ultimaE = k.icones; if (alvo) st.mesa[p.carta].alvo = alvo;
         if (at) st.mesa[at].respondido = true; else if (alvo) st.retrucas = (st.retrucas ?? 0) + 1;
-        delete st.cobs;
+        acertarCompras(st);
       } else if (de !== "escola") (st.cobs ??= []).push({ carta: p.carta, de, nova });
       avisar(`${nomeDe(st, de)} jogou: ${p.face === false ? "uma carta virada" : k.nome}`, de === "escola" ? "WARNING" : "SUCCESS");
-      if (p.comprar !== false && de !== "escola" && mao.length < MAO) comprar(st, "jogadores", de, 1);
       break;
     }
     case "passar": {
@@ -526,7 +531,9 @@ async function executar(p, deMestre) {
     case "devolver": {
       if (!st.mesa[p.carta]) return;
       const para = deMestre && p.para ? p.para : quem;
-      delete st.mesa[p.carta]; (st.maos[para] ??= []).push(p.carta); break;
+      delete st.mesa[p.carta]; (st.maos[para] ??= []).push(p.carta);
+      if (st.cobs) st.cobs = st.cobs.filter((c) => c.carta !== p.carta);   // voltou pra mão: não compra por ela
+      break;
     }
     case "descartar": if (st.mesa[p.carta]) descartar(st, p.carta); break;
     default: return;

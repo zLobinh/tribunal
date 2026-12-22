@@ -14,7 +14,7 @@ const FILA = [482, 542, 599, 657, 713];
 export const LUGARES = { juiz: [787, 351], vulto: [1190, 403], cliente: [1268, 403], testemunha: [1094, 359],
   rangers: (i, n) => [n > 4 ? FILA[Math.min(i, 4)] : 482 + i * 72, 403] };
 // altura da figura na mesa, por pessoa: os desenhos têm cabeças de tamanhos diferentes, e isto iguala. Quem está no fundo da sala encolhe
-const ALTURA = { miles: 138, lyra: 134, noah: 130, alexandre: 104, dorazzo: 124, vulto: 134, clavell: 108, teca: 138, miriam: 114, jacq: 122, zavier: 122, ludger: 118, pokemon: 116, juiz: 138 };
+const ALTURA = { miles: 138, lyra: 134, noah: 130, alexandre: 104, dorazzo: 124, vulto: 134, clavell: 108, teca: 138, miriam: 114, jacq: 122, zavier: 122, ludger: 118, pokemon: 130, juiz: 138 };
 export const alturaDe = (foto, noFundo) => (ALTURA[foto] ?? 118) * (noFundo ? 0.61 : 1);
 export const TAPETE = { W: 1560, H: 650, dy: 690 }; // o tapete fica logo abaixo da sala
 export const FAIXA = { W: 1560, H: 120, dy: -135 };  // a questão do ponto, em cima da sala

@@ -1,16 +1,16 @@
 // Tribunal: os botões do mestre. Mudam com o momento do julgamento, e são os mesmos no mapa (embaixo do quadro) e no painel.
 // No mapa são itens LOCAIS: só o mestre vê. Clicar = selecionar só aquele item.
-import { TAG, pedir } from "./comum.js?v=16";
-import { carta } from "./cartas.js?v=16";
-import { depoente, impedeProtesto, opcoesAlegacao, naMesa, ultimaCobertura } from "./golpes.js?v=16";
-import { ESCALA, QUADRO, bandeja } from "./layout.js?v=16";
-import { lerFalas, mexer, SINAL_FALAS } from "./falas.js?v=16";
+import { TAG, pedir } from "./comum.js?v=17";
+import { carta } from "./cartas.js?v=17";
+import { depoente, impedeProtesto, opcoesAlegacao, naMesa, ultimaCobertura } from "./golpes.js?v=17";
+import { ESCALA, QUADRO, bandeja } from "./layout.js?v=17";
+import { lerFalas, mexer, SINAL_FALAS } from "./falas.js?v=17";
 
 const PAPEL = "botaoMestre";
 const CORES = { verde: ["#2f4a1c", "#a6d77a"], forte: ["#d2461b", "#ffb08a"], azul: ["#1b2a5c", "#d9b45a"], roxo: ["#4a2361", "#c79af0"] };
 
-export const abrirTestemunhas = (O) => O.modal.open({ id: "futuropoke.tribunal/testemunhas", url: new URL("testemunhas.html?v=16", document.baseURI).href, width: 860, height: 760 });
-export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=16", document.baseURI).href, width: 540, height: 660 });
+export const abrirTestemunhas = (O) => O.modal.open({ id: "futuropoke.tribunal/testemunhas", url: new URL("testemunhas.html?v=17", document.baseURI).href, width: 860, height: 760 });
+export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=17", document.baseURI).href, width: 540, height: 660 });
 
 // o que dá pra fazer agora: [{ tit, bs: [{ id, txt, cor, faz(OBR) }] }]
 export function linhas(st) {

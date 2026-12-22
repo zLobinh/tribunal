@@ -21,7 +21,7 @@
 <main id="m"></main>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = new URL(location.href).searchParams.get("v") ?? "16";
+const V = new URL(location.href).searchParams.get("v") ?? "17";
 const { TAG, BASE, pedir, urlFrente } = await import(`./comum.js?v=${V}`), { GOLPES, impede } = await import(`./golpes.js?v=${V}`), { carta } = await import(`./cartas.js?v=${V}`), { ligados } = await import(`./layout.js?v=${V}`);
 const m = document.getElementById("m"), fechar = () => OBR.modal.close("futuropoke.tribunal/miles");
 document.getElementById("foto").src = `${BASE}rosto-miles.webp`;

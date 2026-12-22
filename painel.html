@@ -26,7 +26,7 @@
 <div class="linha" style="margin:8px 10px 0"><button class="forte" id="bMao" style="flex:1">IR PRA MINHA MÃO</button></div>
 <div id="jog" hidden>
   <section><h2>COMO JOGAR</h2>
-    <p>1. A escola alega uma desculpa: jogue uma Prova do mesmo ícone e convença o juiz de que ela prova o contrário. <b>O ícone igual só deixa você tentar.</b> Se a explicação não ligar a prova à Alegação, a carta volta pra sua mão e você passa a vez.</p>
+    <p>1. A escola alega uma desculpa: jogue uma Prova do mesmo ícone e convença o juiz de que ela prova o contrário. <b>O ícone igual só deixa você tentar.</b> Se a explicação não ligar a prova à Alegação, a carta volta pra sua mão e você passa a vez. Quem convence compra 1 carta depois.</p>
     <p>2. Na vez de vocês, joguem um Ataque. A escola precisa se defender com o ícone que ele pede.</p>
     <p>3. Se ninguém responder, o juiz perde a paciência com quem ficou calado.</p>
     <p>4. Cada um joga 1 carta por rodada. Só repete se ninguém mais tiver o ícone.</p>
@@ -54,7 +54,7 @@
     <div id="agora"></div>
     <div class="linha" style="margin-top:10px"><label for="fModo">As falas escritas</label><select id="fModo" style="flex:1"><option value="eu">eu mostro e eu tiro da tela</option><option value="0.6">sozinhas, tempo curto</option><option value="1">sozinhas, tempo normal</option><option value="1.8">sozinhas, tempo longo</option></select></div>
     <div class="peq">São as falas do Vulto e das testemunhas. No modo "eu mostro", o texto aparece antes só pra você, no quadro do mestre, e fica na tela dos jogadores até você tirar. Gritos e avisos curtos continuam automáticos.</div>
-    <p class="peq" style="margin:8px 0 0"><b>DERRUBADA:</b> convenceram. A mesa limpa e, se era a última, o ponto é dos Rangers (o placar sobe sozinho).<br><b>FICOU DE PÉ:</b> ninguém derrubou. O juiz perde 1 de paciência e, se zerar, o ponto é da escola.<br><b>NÃO CONVENCEU:</b> o ícone bate, mas a explicação não ligou a prova à Alegação. A última carta volta pra quem jogou, e a pessoa passa a vez.</p>
+    <p class="peq" style="margin:8px 0 0"><b>DERRUBADA:</b> convenceram. A mesa limpa e, se era a última, o ponto é dos Rangers (o placar sobe sozinho).<br><b>FICOU DE PÉ:</b> ninguém derrubou. O juiz perde 1 de paciência e, se zerar, o ponto é da escola.<br><b>NÃO CONVENCEU:</b> o ícone bate, mas a explicação não ligou a prova à Alegação. A última carta volta pra quem jogou, e a pessoa passa a vez.<br><b>A compra:</b> quem jogou só compra a carta nova depois que você resolve a jogada, com DERRUBADA, FICOU DE PÉ ou a resposta do Vulto. Se não convenceu, não compra.</p>
   </section>
   <section><h2>QUADRO DO MESTRE</h2>
     <div class="peq">Fica à direita do tapete, e só você vê. Mostra a cola do ponto e, quando alguém depõe, a ficha da testemunha. Escolha o arquivo <b>Tribunal - Testemunhas.md</b> do seu vault. O texto fica guardado só neste navegador, então carregue de novo quando mudar o arquivo.</div>
@@ -113,7 +113,7 @@
 </div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "16");
+const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "17");
 const { TAG, pedir } = await import(`./comum.js?v=${V}`);
 const { PERSONAGENS, idMesa, CARTAS, TESTEMUNHAS, testemunha, carta } = await import(`./cartas.js?v=${V}`);
 const CONT = [["placar", "Placar dos Rangers", 3], ["paciencia", "Paciência do juiz", 3], ["preparo", "Preparo", 3]];

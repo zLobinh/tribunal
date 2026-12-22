@@ -1,10 +1,10 @@
 // Tribunal: o quadro do mestre, do lado direito do tapete. São itens LOCAIS: só existem no navegador do mestre.
 // O repositório é PÚBLICO, então aqui não entra segredo nenhum. O texto vem do vault ("Tribunal - Testemunhas.md"):
 // o mestre carrega o arquivo no painel e ele fica guardado só no navegador dele (nunca na cena).
-import { TAG } from "./comum.js?v=16";
-import { depoente } from "./golpes.js?v=16";
-import { lerFalas, SINAL_FALAS } from "./falas.js?v=16";
-import { ESCALA, QUADRO } from "./layout.js?v=16";
+import { TAG } from "./comum.js?v=17";
+import { depoente } from "./golpes.js?v=17";
+import { lerFalas, SINAL_FALAS } from "./falas.js?v=17";
+import { ESCALA, QUADRO } from "./layout.js?v=17";
 
 const CHAVE = "futuropoke.tribunal/fichas", VER = "futuropoke.tribunal/ver", PAPEL = "quadroMestre";
 export const SINAL = "futuropoke.tribunal/quadro";
