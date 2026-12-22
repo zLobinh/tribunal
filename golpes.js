@@ -1,5 +1,5 @@
 // Tribunal: os golpes do Miles e quando dá pra protestar. Usado pelo motor (que manda), pela mão (botões) e pelo menu do Miles.
-import { carta, testemunha } from "./cartas.js?v=17";
+import { carta, testemunha } from "./cartas.js?v=18";
 
 export const GOLPES = {
   semFundamento: { nome: "Sem fundamento!", grito: "SEM FUNDAMENTO!", custo: 1, faz: "Cancela a retruca do Vulto, ou corta uma pergunta dele a uma testemunha." },

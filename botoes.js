@@ -1,16 +1,19 @@
 // Tribunal: os botões do mestre. Mudam com o momento do julgamento, e são os mesmos no mapa (embaixo do quadro) e no painel.
 // No mapa são itens LOCAIS: só o mestre vê. Clicar = selecionar só aquele item.
-import { TAG, pedir } from "./comum.js?v=17";
-import { carta, bate, BATE } from "./cartas.js?v=17";
-import { depoente, impedeProtesto, opcoesAlegacao, naMesa, ultimaCobertura } from "./golpes.js?v=17";
-import { ESCALA, QUADRO, bandeja, ligados } from "./layout.js?v=17";
-import { lerFalas, mexer, SINAL_FALAS } from "./falas.js?v=17";
+import { TAG, pedir } from "./comum.js?v=18";
+import { carta, bate, BATE } from "./cartas.js?v=18";
+import { depoente, impedeProtesto, opcoesAlegacao, naMesa, ultimaCobertura } from "./golpes.js?v=18";
+import { ESCALA, QUADRO, bandeja, ligados } from "./layout.js?v=18";
+import { lerFalas, mexer, SINAL_FALAS } from "./falas.js?v=18";
 
 const PAPEL = "botaoMestre";
 const CORES = { verde: ["#2f4a1c", "#a6d77a"], forte: ["#d2461b", "#ffb08a"], azul: ["#1b2a5c", "#d9b45a"], roxo: ["#4a2361", "#c79af0"] };
 
-export const abrirTestemunhas = (O) => O.modal.open({ id: "futuropoke.tribunal/testemunhas", url: new URL("testemunhas.html?v=17", document.baseURI).href, width: 860, height: 760 });
-export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=17", document.baseURI).href, width: 540, height: 660 });
+export const abrirTestemunhas = (O) => O.modal.open({ id: "futuropoke.tribunal/testemunhas", url: new URL("testemunhas.html?v=18", document.baseURI).href, width: 860, height: 760 });
+export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=18", document.baseURI).href, width: 540, height: 660 });
+
+// o nome no botão é o efeito, pra não precisar lembrar
+const TRUQUES = [["t1", "ROUBA 1 DE CADA"], ["t3", "RETRUCA 2 VEZES"], ["t4", "1 MINUTO"], ["t5", "SEM O MILES"], ["t6", "SEM COCHICHO"]];
 
 // o que dá pra fazer agora: [{ tit, bs: [{ id, txt, cor, faz(OBR) }] }]
 export function linhas(st) {
@@ -36,7 +39,12 @@ export function linhas(st) {
     if (!impedeProtesto(st, "vulto")) r.at(-1).bs.push(b("m-protesta", "O VULTO PROTESTA", "roxo", P("protestar", { lado: "vulto" })));
   } else if (al) r.push({ tit: `ALEGAÇÃO NA MESA: ${carta(al).nome}`, bs: [
     b("m-derrubada", "DERRUBADA", "verde", P("derrubada")), b("m-dePe", "FICOU DE PÉ", "forte", P("ficouDePe")), ...convence, b("m-vulto", ataque ? "O VULTO RESPONDE" : "O VULTO RETRUCA", "roxo", P("vulto"))] });
-  else if (st.ponto && !st.fim) {
+  if (!d && al && !carta(al).cena) {
+    const tq = naMesa(st, "truque"), tem = TRUQUES.filter(([id]) => st.montes.truques.includes(id));
+    if (tq) r.push({ tit: `TRUQUE NA MESA: ${carta(tq).nome}`, bs: [b("m-semTruque", "TIRAR O TRUQUE", "azul", P("descartar", { carta: tq }))] });
+    else if (tem.length) r.push({ tit: "TRUQUES DO VULTO (1 por Alegação)", bs: tem.map(([id, txt]) => b(`m-truque-${id}`, txt, "roxo", P("truque", { carta: id }))) });
+  }
+  if (!d && !al && st.ponto && !st.fim) {
     if (ataque) r.push({ tit: `ATAQUE NA MESA: ${carta(ataque).nome}`, bs: [b("m-vulto", "O VULTO RESPONDE", "roxo", P("vulto")), ...convence, b("m-perde", "ELE PERDE UMA ALEGAÇÃO", "verde", P("perdeAlegacao"))] });
     const ops = opcoesAlegacao(st);
     if (ops.length) r.push({ tit: "PRÓXIMA ALEGAÇÃO (nº: provas nas mãos que batem de frente)", bs: ops.map((id, i) => b(`m-alega${i}`, carta(id).nome.toUpperCase() + (BATE[id] ? ` (${ligados(st).flatMap((p) => st.maos[p] ?? []).filter((c) => bate(id, c)).length})` : ""), "roxo", P("porAlegacao", { carta: id }))) });

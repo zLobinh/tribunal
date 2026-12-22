@@ -1,10 +1,10 @@
 // Tribunal: gera as artes (cartas, versos, tapete e sala) como SVG -> webp e envia pro GitHub.
 // Roda no navegador do mestre, pela ponte (precisa da chave do GitHub salva no Claude Bridge).
-import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=17";
-import { MESA_SLOTS, SALA, TAPETE, FAIXA, CONTADORES_SALA, BANDEJA, GUIA, BOTAO } from "./layout.js?v=17";
+import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=18";
+import { MESA_SLOTS, SALA, TAPETE, FAIXA, CONTADORES_SALA, BANDEJA, GUIA, BOTAO } from "./layout.js?v=18";
 const BANDEJA_ARTE = { W: TAPETE.W, H: BANDEJA.h };
-import { bandejaId, QUESTAO } from "./comum.js?v=17";
-import { logo } from "./logo.js?v=17";
+import { bandejaId, QUESTAO } from "./comum.js?v=18";
+import { logo } from "./logo.js?v=18";
 
 const FONTES_Q = "family=Cinzel:wght@600;800&family=Teko:wght@600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&family=Caveat:wght@600&family=Bangers&family=Protest+Revolution";
 let CSS_FONTES = null;

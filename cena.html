@@ -59,7 +59,7 @@
 <body><div id="palco"></div><div id="notas" aria-live="polite"></div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = new URL(location.href).searchParams.get("v") ?? "17";
+const V = new URL(location.href).searchParams.get("v") ?? "18";
 const { BASE, urlFigura } = await import(`./comum.js?v=${V}`), { logoSvg } = await import(`./logo.js?v=${V}`);
 const PALCO = "futuropoke.tribunal/palco", RESPOSTA = "futuropoke.tribunal/palco-r";
 const palco = document.getElementById("palco"), notas = document.getElementById("notas");

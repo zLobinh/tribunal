@@ -2,10 +2,10 @@
 // Roda no navegador de TODO MUNDO (fundo.html). As cartas da mão são itens LOCAIS: só quem olha vê.
 // O jogador vê a própria mão. O mestre vê a da escola e, abaixo, uma linha por jogador.
 // Arrastar uma carta da mão pra mesa = jogar. A volta (mesa -> mão) é tratada no motor, que vê quem arrastou.
-import { TAG, urlFrente, urlBandeja, pedir, nomeDe } from "./comum.js?v=17";
-import { carta } from "./cartas.js?v=17";
-import { GOLPES, impede, impedeProtesto } from "./golpes.js?v=17";
-import { ESCALA, CARTA, BOTAO, BOTOES, LADO_BOTAO, QUADRO, bandeja, donosDoMestre, linhaEm } from "./layout.js?v=17";
+import { TAG, urlFrente, urlBandeja, pedir, nomeDe } from "./comum.js?v=18";
+import { carta } from "./cartas.js?v=18";
+import { GOLPES, impede, impedeProtesto } from "./golpes.js?v=18";
+import { ESCALA, CARTA, BOTAO, BOTOES, LADO_BOTAO, QUADRO, bandeja, donosDoMestre, linhaEm } from "./layout.js?v=18";
 
 const PAPEL = "maoLocal";
 let OBR, SDK, eu = null, gm = false, st = null, pos = new Map(), pedidos = new Set(), fila = Promise.resolve();
@@ -48,7 +48,7 @@ export async function apertar(b) {
   if (b === "protesto") return pedir(OBR, "protestar", { lado: gm ? "vulto" : "rangers" });
   if (gm && (b === "aceito" || b === "negado")) return pedir(OBR, "protesto", { certo: b === "aceito" });
 }
-export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=17", document.baseURI).href, width: 540, height: 660 });
+export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=18", document.baseURI).href, width: 540, height: 660 });
 
 async function sincronizar() {
   const locais = await OBR.scene.local.getItems((i) => i.metadata?.[TAG]?.papel?.startsWith?.(PAPEL));

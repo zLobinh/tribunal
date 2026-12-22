@@ -1,11 +1,11 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha, valeNo } from "./cartas.js?v=17";
-import { avisoDe } from "./quadro.js?v=17";
-import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=17";
-import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=17";
-import { chegou, mexer } from "./falas.js?v=17";
-import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=17";
+import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha, valeNo } from "./cartas.js?v=18";
+import { avisoDe } from "./quadro.js?v=18";
+import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=18";
+import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=18";
+import { chegou, mexer } from "./falas.js?v=18";
+import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=18";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -147,13 +147,20 @@ function comecarAlegacao(st, id) {
   if (carta(id).cena) { chamar(st, carta(id).depoe, "vulto"); return; }   // depoimento: quem fala é a testemunha, sem ícone e sem Truque
   st.ultimaE = carta(id).icones;
   if (!(TRUQUE_EM[st.ponto] ?? []).includes(st.nAleg)) return;
-  const t = st.montes.truques.pop(); if (!t) return;
+  if (st.truquesMao) { st.truquesMao--; return; }                         // o mestre já usou um por conta própria: vale por este
+  usarTruque(st, st.montes.truques.at(-1));
+}
+// um Truque por Alegação: entra sozinho ou pelo botão do mestre
+function usarTruque(st, t) {
+  if (!st.montes.truques.includes(t)) return false;
+  tirar(st, t);
   st.mesa[t] = { face: true, pos: naCena(st.ancora, "truqueNaMesa") };
   if (t === "t1") for (const pid of ligados(st)) {
     const m = st.maos[pid] ?? [], leva = m.filter(doBaralho);       // as cartas escritas pelos jogadores ficam
     if (leva.length) { const c = embaralhar(leva)[0]; m.splice(m.indexOf(c), 1); st.montes.descJ.push(c); }
   }
   avisar(`Truque do Vulto: ${carta(t).nome}! ${carta(t).nota}`, "WARNING", "ALL", fala(st, t, "Truque do Vulto", { nota: carta(t).nota }));
+  return true;
 }
 // ---------- depoimento: a cena é RP; aqui só ficam a chamada, as contas e o resultado
 const alegacaoNaMesa = (st) => Object.keys(st.mesa).find((id) => carta(id)?.tipo === "alegacao");
@@ -294,7 +301,7 @@ export const CONTADORES = {
   paciencia: { max: 3, r: 20, cor: "#ff5a3c", nome: "Paciência do juiz", ...CONTADORES_SALA.paciencia },
   preparo: { max: 3, r: 20, cor: "#a6d77a", nome: "Preparo", ...CONTADORES_SALA.preparo },
 };
-const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "presenca", "faixa", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "largarProtesto", "fecharDepo", "usarAutos", "derrubada", "ficouDePe", "naoConvenceu", "usouAbertura", "figuras"]);
+const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "presenca", "faixa", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "largarProtesto", "fecharDepo", "usarAutos", "derrubada", "ficouDePe", "naoConvenceu", "usouAbertura", "figuras", "truque"]);
 async function executar(p, deMestre) {
   if (SO_MESTRE.has(p.acao) && !deMestre) return;
   let st = await ler();
@@ -324,7 +331,7 @@ async function executar(p, deMestre) {
       const n = p.n; recesso(st); delete st.fim; await mexer(OBR, "limpar");
       delete st.faixa; setTimeout(() => enfileirar({ acao: "faixa" }, true), 6000); // a faixa passa na tela de todos e depois fica em cima da sala
       st.montes.alegacoes = alegacoesDoPonto(n);
-      st.ponto = n; st.nAleg = 0; st.retrucas = 0; st.semRetruca = false; st.ultimaE = null; delete st.usadas; delete st.depo; st.depos = {};
+      st.ponto = n; st.nAleg = 0; st.retrucas = 0; st.semRetruca = false; st.ultimaE = null; delete st.usadas; delete st.depo; delete st.truquesMao; st.depos = {};
       st.cont = { ...(st.cont ?? { placar: 0 }), paciencia: 3, preparo: 3 };  // os dois são por ponto
       trocarProvas(st, n);
       for (const pid of ligados(st)) completar(st, "jogadores", pid);
@@ -366,6 +373,13 @@ async function executar(p, deMestre) {
       const n = st.vinc[c.de] ?? "Jogador", txt = c.abertura ? `"${carta(c.carta).nome}" volta pra Abertura. ${n} passa a vez.` : `"${carta(c.carta).nome}" volta pra mão de ${n}, que passa a vez.`;
       avisar(`Não convenceu! ${txt}`, "WARNING", "ALL", { t: "faixa", titulo: "Não convenceu!", txt, lado: "juiz" });
       break;
+    }
+    case "truque": {
+      const al = alegacaoNaMesa(st), t = p.carta ?? st.montes.truques.at(-1);
+      const nao = !al ? "O Truque precisa de uma Alegação na mesa." : carta(al).cena ? "No depoimento não entra Truque." : Object.keys(st.mesa).some((id) => carta(id)?.tipo === "truque") ? "Já tem um Truque nesta Alegação." : "";
+      if (nao) { avisar(nao, "WARNING", "LOCAL"); return; }
+      if (!usarTruque(st, t)) return;
+      st.truquesMao = (st.truquesMao ?? 0) + 1; break;
     }
     case "usouAbertura": if (!st.mesa[p.carta]) return; (st.cobs ??= []).push({ carta: p.carta, de: p.por, abertura: true }); break;
     case "figuras": st.semFiguras = !p.mostra; break;
