@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8" /><title>Miles!</title>
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600&family=Lora:wght@500;700&family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 0 16px 16px; background: #121a3d repeating-linear-gradient(-35deg, #121a3d 0 14px, #16245a 14px 28px); color: #f4ead2; font: 500 15px/1.35 Lora; }
+  header { position: relative; display: flex; align-items: flex-end; height: 132px; margin: 0 -16px 12px; padding: 0 16px 10px; box-sizing: border-box; overflow: hidden; background: linear-gradient(90deg, #0b1330, #2a3b80 60%, #d9b45a); border-bottom: 4px solid #d9b45a; }
+  header img { position: absolute; right: 2px; bottom: 0; height: 128px; }
+  h1 { margin: 0; font: italic 800 38px/1 'Playfair Display'; color: #fff; text-shadow: 3px 3px 0 #0b1330; }
+  #prep { font: 600 20px/1 Teko; letter-spacing: 1.5px; color: #f6df96; margin-top: 8px; }
+  button { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 9px 12px; background: #0b1330; border: 2px solid #d9b45a; border-radius: 10px; color: inherit; font: inherit; cursor: pointer; }
+  button:hover:not(:disabled), button:focus-visible { background: #2a3b80; outline: none; box-shadow: 0 0 0 2px #f6df96; }
+  button:disabled { border-color: #5a5f7a; color: #a9abb8; cursor: default; }
+  b.n { display: flex; justify-content: space-between; font: 600 23px/1.1 Teko; letter-spacing: 1px; color: #f6df96; } button:disabled b.n { color: #a9abb8; }
+  .nao { color: #ffb08a; }
+  #cartas { display: flex; gap: 16px; justify-content: center; } #cartas button { width: 210px; padding: 0; border: 4px solid transparent; border-radius: 18px; background: none; } #cartas img { display: block; width: 100%; border-radius: 14px; }
+  select { font: 500 16px Lora; padding: 5px 8px; background: #0b1330; color: #f4ead2; border: 1px solid #d9b45a; border-radius: 6px; }
+</style></head>
+<body>
+<header><img id="foto" alt=""><div><h1>Miles!</h1><div id="prep"></div></div></header>
+<main id="m"></main>
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const V = new URL(location.href).searchParams.get("v") ?? "14";
+const { TAG, BASE, pedir, urlFrente } = await import(`./comum.js?v=${V}`), { GOLPES, impede } = await import(`./golpes.js?v=${V}`), { carta } = await import(`./cartas.js?v=${V}`);
+const m = document.getElementById("m"), fechar = () => OBR.modal.close("futuropoke.tribunal/miles");
+document.getElementById("foto").src = `${BASE}rosto-miles.webp`;
+let eu, gm, st, para = null;
+
+function desenhar() {
+  document.getElementById("prep").textContent = `PREPARO: ${st?.cont?.preparo ?? 0} DE 3`; m.innerHTML = "";
+  if (st?.bolso && (gm || st.bolso.quem === eu)) return escolher();
+  for (const [g, G] of Object.entries(GOLPES)) {
+    const nao = impede(st, g), b = document.createElement("button"); b.disabled = !!nao;
+    b.innerHTML = `<b class="n"><span>${G.nome}</span><span>${G.custo} PREPARO</span></b>${G.faz}${nao ? `<div class="nao">${nao}</div>` : ""}`;
+    b.onclick = async () => { b.disabled = true; await pedir(OBR, "golpe", { g }); if (g !== "bolso") fechar(); };
+    m.append(b);
+  }
+}
+// Prova do bolso: 2 cartas do Arquivo, escolhe 1 e quem recebe
+function escolher() {
+  const p = document.createElement("p"); p.textContent = "O Miles tirou isto do bolso. Escolha pra quem vai e clique na prova que fica. A outra volta pro Arquivo.";
+  const s = document.createElement("select"); for (const [pid, n] of Object.entries(st.vinc ?? {})) { const o = document.createElement("option"); o.value = pid; o.textContent = pid === eu ? `${n} (você)` : n; s.append(o); }
+  s.value = para ?? (st.vinc?.[st.bolso.quem] ? st.bolso.quem : Object.keys(st.vinc ?? {})[0] ?? ""); s.onchange = () => (para = s.value); s.setAttribute("aria-label", "Quem recebe");
+  const z = document.createElement("div"); z.id = "cartas";
+  for (const id of st.bolso.ids) { const b = document.createElement("button"), i = new Image(); i.src = urlFrente(st, id); i.alt = carta(id).nome; b.append(i); b.onclick = async () => { await pedir(OBR, "bolsoFica", { carta: id, para: s.value }); fechar(); }; z.append(b); }
+  m.append(p, s, z);
+}
+OBR.onReady(async () => {
+  eu = await OBR.player.getId(); gm = (await OBR.player.getRole()) === "GM";
+  const ler = (x) => { st = x[TAG] ?? null; desenhar(); };
+  OBR.scene.onMetadataChange(ler); if (await OBR.scene.isReady()) ler(await OBR.scene.getMetadata());
+});
+</script></body></html>

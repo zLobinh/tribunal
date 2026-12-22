@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>teste da cena</title>
+<style>body{margin:0;background:#2b2f3a;overflow:hidden}iframe.fundo{display:none}#mapa{position:absolute;transform-origin:0 0}#mapa img{position:absolute}iframe.modal{position:fixed;border:0}iframe.cheia{left:0;top:0;width:100vw;height:100vh;pointer-events:none}iframe.caixa{left:50%;top:50%;transform:translate(-50%,-50%);border-radius:12px;box-shadow:0 0 0 100vmax #0008}</style></head>
+<body><div id="mapa"></div>
+<script type="module">
+// Mestre e jogadores rodando o fundo.html de verdade numa sala falsa. A tela mostra o que o cliente "?ve=" enxerga.
+import { criarSala, TAG } from "./sala-falsa.js";
+const P = [{ id: "gm", name: "Mestre", role: "GM" }, { id: "p1", name: "Ana", role: "PLAYER" }, { id: "p2", name: "Beto", role: "PLAYER" }];
+const S = (window.__sala = criarSala(P)), raiz = new URL("/", location.href).href;
+S.ve = new URL(location.href).searchParams.get("ve") ?? "p1";
+const mapa = `<script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm":"${raiz}teste/sdk-falso.js"}}<\/script>`;
+async function janela(cli, url, classe, antes) {
+  const u = new URL(url, raiz), f = document.createElement("iframe"); f.dataset.cli = cli; f.className = classe; antes?.(f);
+  const h = await (await fetch(u, { cache: "no-store" })).text();
+  f.srcdoc = h.replace("<head>", `<head><base href="${u.href}">${mapa}`).replaceAll("location.href", "document.baseURI"); document.body.append(f);
+  await new Promise((r) => (f.onload = r)); return f;
+}
+const abertas = (S.janelas = new Map());
+S.abrir = async (cli, o) => {
+  abertas.set(cli + o.id, await janela(cli, o.url, "modal " + (o.fullScreen ? "cheia" : "caixa"), (f) => { if (!o.fullScreen) { f.width = o.width; f.height = o.height; } if (cli !== S.ve) f.style.visibility = "hidden"; }));
+};
+S.fechar = async (cli, id) => { abertas.get(cli + id)?.remove(); abertas.delete(cli + id); };
+S.estado = () => S.cena.meta[TAG];
+S.pedir = (quem, acao, d = {}) => S.clientes[quem].OBR.broadcast.sendMessage("futuropoke.tribunal/cmd", { acao, quem, ...d }, { destination: "ALL" });
+// clicar num botão da mão = selecionar o item
+S.clicar = (quem, b) => S.clientes[quem].selecionar([S.clientes[quem].locais.find((i) => i.metadata[TAG]?.botao === b).id]);
+S.desenhar = () => { // o mapa, bem simples: só as imagens
+  const c = S.clientes[S.ve], its = [...S.cena.itens, ...c.locais].filter((i) => i.image && i.visible), m = document.getElementById("mapa"); m.innerHTML = "";
+  for (const i of its.sort((a, b) => (a.layer === "MAP" ? 0 : 1) - (b.layer === "MAP" ? 0 : 1))) {
+    const g = document.createElement("img"), k = 150 / i.grid.dpi; g.src = i.image.url;
+    g.style.cssText = `left:${i.position.x - i.grid.offset.x * k}px;top:${i.position.y - i.grid.offset.y * k * i.scale.y}px;width:${i.image.width * k}px;height:${i.image.height * k * i.scale.y}px`; m.append(g);
+  }
+  const x0 = 3 * 540 * 2, W = x0 + 1560 * 2, z = Math.min(innerWidth / W, innerHeight / 3400); m.style.transform = `scale(${z}) translate(${x0}px,0)`;
+};
+const { estadoNovo } = await import("/motor.js?v=14");
+S.cena.meta[TAG] = estadoNovo({ ancora: { x: 0, y: 0 }, vinc: { p1: "Lyra", p2: "Noah" } });
+for (const p of P) await janela(p.id, "fundo.html", "fundo");
+S.pronta = true;
+</script></body></html>

@@ -1,11 +1,12 @@
 // Tribunal: gera as artes (cartas, versos, tapete e sala) como SVG -> webp e envia pro GitHub.
 // Roda no navegador do mestre, pela ponte (precisa da chave do GitHub salva no Claude Bridge).
-import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=13";
-import { MESA_SLOTS, SALA, TAPETE, CONTADORES_SALA, BANDEJA, GUIA } from "./layout.js?v=13";
+import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=14";
+import { MESA_SLOTS, SALA, TAPETE, CONTADORES_SALA, BANDEJA, GUIA, BOTAO } from "./layout.js?v=14";
 const BANDEJA_ARTE = { W: TAPETE.W, H: BANDEJA.h };
-import { bandejaId } from "./comum.js?v=13";
+import { bandejaId } from "./comum.js?v=14";
+import { logo } from "./logo.js?v=14";
 
-const FONTES_Q = "family=Cinzel:wght@600;800&family=Teko:wght@600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&family=Caveat:wght@600&family=Bangers";
+const FONTES_Q = "family=Cinzel:wght@600;800&family=Teko:wght@600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&family=Caveat:wght@600&family=Bangers&family=Protest+Revolution";
 let CSS_FONTES = null;
 async function b64(blob) { const s = new Uint8Array(await blob.arrayBuffer()); let t = ""; for (let i = 0; i < s.length; i += 0x8000) t += String.fromCharCode(...s.subarray(i, i + 0x8000)); return btoa(t); }
 
@@ -243,7 +244,6 @@ async function tapete() {
 }
 
 // ---------- quadros de regras (à esquerda do tapete). Só o básico: o resto aparece durante o julgamento
-// e os golpes do Miles ficam de fora de propósito, porque aparecem durante o julgamento.
 const REGRAS = {
   "guia-rodada": { titulo: "A Rodada", cor: "laranja", linhas: [
     ["1", "#ff9a8a", "A ESCOLA ACUSA", "O Vulto põe uma Alegação na mesa. Respondam aos ícones dela."],
@@ -263,10 +263,24 @@ const REGRAS = {
   "guia-depoimento": { titulo: "Depoimentos", cor: "verde", linhas: [
     ["1", "#f6df96", "CHAMEM", "Cada lado chama 1 testemunha por ponto. As cartas param enquanto ela fala."],
     ["2", "#bfe3a3", "PRESSIONEM", "Cada um faz 1 pergunta e pode insistir em cima da resposta. Não custa nada."],
-    ["!", "#ff9a8a", "PROTESTO!", "A testemunha da escola mentiu? Apontem a frase e mostrem a prova: da mão, da Abertura ou já usada. Se ela não contradiz, o juiz perde 1 de paciência."],
-    ["game-icons:raven", "#ffc58a", "O VULTO PROTESTA", "Se a pergunta fugir do assunto, vocês têm uma frase pra ligar ela ao caso."],
-    ["3", "#bfe3a3", "NO FIM", "Se ajudou quem chamou, pesa na Alegação. Se virou contra, o outro lado guarda a frase e usa 1 vez, como carta de qualquer ícone."],
+    ["3", "#ffc58a", "O VULTO PERGUNTA", "Até 3 vezes. O Miles pode cortar uma pergunta dele."],
+    ["!", "#ff9a8a", "MENTIU?", "Se a testemunha é da escola, apertem PROTESTO!"],
+    ["4", "#bfe3a3", "NO FIM", "Se ajudou quem chamou, pesa na Alegação. Se virou contra, o outro lado guarda a frase e usa 1 vez, como carta de qualquer ícone."],
   ], pe: ["ALEGAÇÃO SEM ÍCONE É DEPOIMENTO", "Cai se a testemunha se enrolar."] },
+  "guia-protesto": { titulo: "Protesto!", cor: "laranja", linhas: [
+    ["1", "#ff9a8a", "APERTE O BOTÃO", "Ele fica na sua mão e acende quando uma testemunha da escola fala. Aponte a frase mentirosa."],
+    ["2", "#f6df96", "MOSTRE A PROVA", "Arraste uma carta da mão pra mesa. A Abertura e as provas já usadas também valem."],
+    ["game-icons:gavel", "#bfe3a3", "ACEITO", "A prova contradiz a frase: a mentira cai e a carta da mão é gasta."],
+    ["!", "#ff5a3c", "NEGADO", "O juiz perde 1 de paciência. A carta continua com você."],
+    ["game-icons:raven", "#ffc58a", "O VULTO TAMBÉM PROTESTA", "Se a pergunta fugir do assunto, liguem ela ao caso em uma frase. Não ligou, perdem a pergunta."],
+  ], pe: ["UM PROTESTO POR VEZ", "Todo mundo para até o juiz decidir."] },
+  "guia-miles": { titulo: "O Miles", cor: "azul", linhas: [
+    ["game-icons:open-folder", "#f6df96", "3 DE PREPARO POR PONTO", "Qualquer um aperta MILES! na mão e escolhe o golpe. O Preparo é de todos."],
+    ["1", "#8fd0ff", "SEM FUNDAMENTO!", "Cancela a retruca do Vulto, ou corta uma pergunta dele a uma testemunha."],
+    ["1", "#8fd0ff", "PROVA DO BOLSO", "Ele tira 2 cartas do Arquivo. Quem chamou escolhe 1 e diz pra quem vai."],
+    ["1", "#8fd0ff", "O QUE MEU CLIENTE QUIS DIZER", "Uma carta com o ícone errado conta como o certo. Não vale pra CORAÇÃO."],
+    ["2", "#ffc58a", "CONTRA-INTERROGATÓRIO", "A Alegação perde o ícone RELATO. Se era o único, qualquer Prova serve."],
+  ], pe: ["O NÚMERO É O CUSTO EM PREPARO", "Quem argumenta são vocês. O Miles só prova."] },
   "guia-pokemon": { titulo: "Pokémon Depõe", cor: "azul", linhas: [
     ["game-icons:paw-print", "#f6df96", "CHAMEM UM POKÉMON", "Ele conta como a testemunha de vocês naquele ponto."],
     ["game-icons:talk", "#bfe3a3", "O LUCARIO TRADUZ", "Quem chamou vira uma personalidade do Lucario intérprete. Invente a voz, o tique e o nome."],
@@ -315,15 +329,32 @@ async function bandeja(dono) {
     <rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="14" fill="none" stroke="url(#ouro)" stroke-width="5"/>
     <rect x="24" y="24" width="${W - 48}" height="${H - 48}" rx="9" fill="none" stroke="#f6df96" stroke-opacity=".45" stroke-width="2"/>
     <path d="M60 ${H - 34} H${W - 60}" stroke="${cor}" stroke-opacity=".18" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
-    <image href="${mao}" x="58" y="${H / 2 - 20}" width="92" height="92" opacity=".22"/>
-    <image href="${mao}" x="${W - 150}" y="${H / 2 - 20}" width="92" height="92" opacity=".22"/>
+    ${escola ? `<image href="${mao}" x="${W - 261}" y="${H / 2 - 20}" width="92" height="92" opacity=".22"/>` : ""}
     ${faixa(W / 2, 34, titulo, escola ? "roxa" : "verde", 26)}
-    ${rotulo(230, 66, "ARRASTE PRA MESA PRA JOGAR", cor, 20)}${rotulo(W - 230, 66, "ARRASTE DA MESA PRA CÁ PRA PEGAR", cor, 20)}`;
+    ${rotulo(230, 66, "ARRASTE PRA MESA PRA JOGAR", cor, 18)}${rotulo(W - 230, 66, "ARRASTE PRA CÁ PRA PEGAR", cor, 18)}`;
   const defs = `${OURO}${SOMBRA}<pattern id="reg" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="28" height="28" fill="#16245a"/><rect width="13" height="28" fill="#1b2c6b"/></pattern>
     <radialGradient id="vin" cx=".5" cy=".5" r=".8"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`;
   return doc(W, H, corpo, defs);
 }
 export const BANDEJA_DONOS = () => ["Escola", ...PERSONAGENS];
+
+// ---------- botões da mão: os mesmos logos dos gritos. "-off" = agora não dá (cinza e apagado)
+const BOTAO_ARTE = { protesto: ["PROTESTO!!", "miles"], vulto: ["PROTESTO!!", "vulto"], miles: ["MILES!", "rangers"], aceito: ["ACEITO!", "juiz"], negado: ["NEGADO!", "ruim"] };
+export const BOTOES_IDS = ["protesto", "protesto-off", "vulto", "vulto-off", "miles", "miles-off", "aceito", "negado"];
+function botaoArte(id) {
+  const off = id.endsWith("-off"), [txt, estilo] = BOTAO_ARTE[id.replace("-off", "")], { W, H } = BOTAO, L = logo(txt, estilo, { inclina: -3, enfeite: false }), k = Math.min(W / L.W, H / L.H) * 1.12;
+  return doc(W, H, `<g ${off ? `filter="url(#cinza)" opacity=".5"` : ""}><g transform="translate(${W / 2} ${H / 2}) scale(${k}) translate(${-L.W / 2} ${-L.H / 2})">${L.corpo}</g></g>`, `${L.defs}<filter id="cinza"><feColorMatrix type="saturate" values="0"/></filter>`);
+}// ---------- rostos que entram nos gritos: recorte das fichas dos jogadores. O Dorazzo ainda não tem retrato e entra com emblema.
+// rosto-miles, rosto-vulto e retrato-vulto não saem daqui: são recortes prontos das artes do Lobynh, direto no mapas-e-carros
+const FOTOS = "https://raw.githubusercontent.com/zLobinh/mapas-e-carros/7fc0fad7177b3fa2396a43d2b621089ad45dbafd/";
+const ROSTOS = { lyra: "painel/cartao-lyra-1srvbxu.webp", noah: "painel/cartao-noah-1xv9bih.webp", alexandre: "painel/cartao-alexandre-1cwwzr7.webp" };
+async function rosto(q) {
+  const W = 440, H = 460;
+  const E = { dorazzo: { f: "#2f4a1c", b: "#c9a24a", ic: "game-icons:oak-leaf", c: "#cfe8a8" } }[q];
+  if (E) return doc(W, H, `<circle cx="220" cy="230" r="205" fill="${E.f}" stroke="${E.b}" stroke-width="10"/><image href="${await icone(E.ic, E.c)}" x="75" y="85" width="290" height="290"/>`);
+  const f = await fotoBase64(FOTOS + ROSTOS[q]);
+  return doc(W, H, `<clipPath id="r"><path d="M36 0 H${W} L${W - 36} ${H} H0 Z"/></clipPath><g clip-path="url(#r)"><image href="${f}" x="${-200 * 0.66}" y="${-85 * 0.66}" width="${1040 * 0.66}" height="${1830 * 0.66}"/></g><path d="M36 0 H${W} L${W - 36} ${H} H0 Z" fill="none" stroke="#fff" stroke-width="12"/>`);
+}
 
 // ---------- luzes dos contadores (acendem dentro dos soquetes da sala)
 const PIP_COR = { placar: ["#fff8d6", "#ffd34d", "#c98a12"], paciencia: ["#fff0e0", "#ff5a2c", "#a3150a"], preparo: ["#f2ffe0", "#a6d77a", "#2f6a1c"] };
@@ -363,6 +394,8 @@ export async function gerarTudo({ enviar = true, pasta = "tribunal/v1", soIds = 
   lista.push({ id: "sala", svg: sala, w: SALA.W, h: SALA.H });
   for (const g of Object.keys(PIP_COR)) lista.push({ id: `pip-${g}`, svg: async () => pip(g), w: 64, h: 64 });
   for (const d of BANDEJA_DONOS()) lista.push({ id: bandejaId(d), svg: () => bandeja(d), w: BANDEJA_ARTE.W, h: BANDEJA_ARTE.H });
+  for (const b of BOTOES_IDS) lista.push({ id: `btn-${b}`, svg: async () => botaoArte(b), w: BOTAO.W, h: BOTAO.H });
+  for (const q of [...Object.keys(ROSTOS), "dorazzo"]) lista.push({ id: `rosto-${q}`, svg: () => rosto(q), w: 440, h: 460 });
   const arquivos = [];
   for (const it of lista) {
     if (soIds && !soIds.includes(it.id)) continue;

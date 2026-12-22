@@ -2,9 +2,10 @@
 // Roda no navegador de TODO MUNDO (fundo.html). As cartas da mão são itens LOCAIS: só quem olha vê.
 // O jogador vê a própria mão. O mestre vê a da escola e, abaixo, uma linha por jogador.
 // Arrastar uma carta da mão pra mesa = jogar. A volta (mesa -> mão) é tratada no motor, que vê quem arrastou.
-import { TAG, urlFrente, urlBandeja, pedir, nomeDe } from "./comum.js?v=13";
-import { carta } from "./cartas.js?v=13";
-import { ESCALA, CARTA, bandeja, donosDoMestre, linhaEm } from "./layout.js?v=13";
+import { TAG, urlFrente, urlBandeja, pedir, nomeDe } from "./comum.js?v=14";
+import { carta } from "./cartas.js?v=14";
+import { GOLPES, impede, impedeProtesto } from "./golpes.js?v=14";
+import { ESCALA, CARTA, BOTAO, BOTOES, LADO_BOTAO, bandeja, donosDoMestre, linhaEm } from "./layout.js?v=14";
 
 const PAPEL = "maoLocal";
 let OBR, SDK, eu = null, gm = false, st = null, pos = new Map(), pedidos = new Set(), fila = Promise.resolve();
@@ -15,7 +16,7 @@ const nomeArte = (d) => (d === "escola" ? "Escola" : st?.vinc?.[d] ?? "Jogador")
 
 // posição de cada carta no leque (centro da carta)
 function casas(B, n) {
-  const larg = CARTA.w * ESCALA, passo = Math.min(larg + 20, (B.w - 2 * larg - 160) / Math.max(1, n - 1));
+  const larg = CARTA.w * ESCALA, passo = Math.min(larg + 20, (B.w - 2 * LADO_BOTAO * ESCALA - larg) / Math.max(1, n - 1));
   const total = passo * (n - 1), x0 = B.x + B.w / 2 - total / 2, y = B.y + B.h / 2 + 30;
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + passo * i), y: Math.round(y) }));
 }
@@ -25,6 +26,29 @@ async function imagem(url, w, h, larguraNaCena, p, offset, nome, m, travada) {
   return SDK.buildImage({ width: w, height: h, url, mime: "image/webp" }, { dpi: gdpi, offset })
     .position(p).layer(travada ? "MAP" : "PROP").locked(!!travada).disableHit(!!travada).name(nome).metadata(m).build();
 }
+
+// ---------- botões da bandeja: PROTESTO! e MILES! na mão do jogador; PROTESTO! e a decisão do juiz na da escola
+function botoes() {
+  const l = [];
+  if (gm) {
+    l.push({ b: "protesto", arte: `btn-vulto${impedeProtesto(st, "vulto") ? "-off" : ""}`, nome: "PROTESTO do Vulto" });
+    if (st.protesto) l.push({ b: "aceito", arte: "btn-aceito", nome: "Juiz: ACEITO" }, { b: "negado", arte: "btn-negado", nome: "Juiz: NEGADO" });
+  } else {
+    l.push({ b: "protesto", arte: `btn-protesto${impedeProtesto(st, "rangers") ? "-off" : ""}`, nome: "PROTESTO!" });
+    const da = Object.keys(GOLPES).some((g) => !impede(st, g)) || st.bolso?.quem === eu;
+    l.push({ b: "miles", arte: `btn-miles${da ? "" : "-off"}`, nome: "MILES!" });
+  }
+  const B = bandeja(st.ancora, 0);
+  return l.map((x) => ({ ...x, w: BOTOES[x.b].w * ESCALA, url: `${st.base}${x.arte}.webp`, p: { x: B.x + BOTOES[x.b].x * ESCALA, y: B.y + BOTOES[x.b].y * ESCALA } }));
+}
+let ultimoAperto = 0;
+export async function apertar(b) {
+  if (Date.now() - ultimoAperto < 700) return; ultimoAperto = Date.now();
+  if (b === "miles") return abrirMiles(OBR);
+  if (b === "protesto") return pedir(OBR, "protestar", { lado: gm ? "vulto" : "rangers" });
+  if (gm && (b === "aceito" || b === "negado")) return pedir(OBR, "protesto", { certo: b === "aceito" });
+}
+export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=14", document.baseURI).href, width: 540, height: 660 });
 
 async function sincronizar() {
   const locais = await OBR.scene.local.getItems((i) => i.metadata?.[TAG]?.papel?.startsWith?.(PAPEL));
@@ -47,6 +71,15 @@ async function sincronizar() {
     novos.push(SDK.buildText().textType("PLAIN").plainText("O mestre ainda não ligou você a um personagem").position({ x: B.x, y: B.y + 40 }).width(B.w).height(80)
       .fontSize(48).fontWeight(700).fontFamily("Roboto").textAlign("CENTER").fillColor("#f6df96").layer("TEXT").locked(true).disableHit(true).metadata(meta({ papel: PAPEL + "Aviso" })).build());
   } else if (ligado && avisoIt) apagar.push(avisoIt.id);
+
+  // botões
+  const bs = ligado ? botoes() : [], botoesJa = locais.filter((i) => i.metadata[TAG].papel === PAPEL + "Botao");
+  for (const it of botoesJa) if (!bs.some((x) => x.b === it.metadata[TAG].botao)) { apagar.push(it.id); pos.delete(it.id); }
+  for (const x of bs) {
+    const ja = botoesJa.find((i) => i.metadata[TAG].botao === x.b);
+    if (!ja) { const it = await imagem(x.url, BOTAO.W * 2, BOTAO.H * 2, x.w, x.p, { x: BOTAO.W, y: BOTAO.H }, x.nome, meta({ papel: PAPEL + "Botao", botao: x.b })); novos.push(it); pos.set(it.id, x.p); }
+    else { pos.set(ja.id, x.p); if (ja.image.url !== x.url || Math.hypot(ja.position.x - x.p.x, ja.position.y - x.p.y) > 1) mover.set(ja.id, { ...x.p, url: x.url }); }
+  }
 
   // cartas: uma por carta de cada mão, no lugar dela no leque
   const cartasLocais = locais.filter((i) => i.metadata[TAG].papel === PAPEL);
@@ -87,6 +120,7 @@ async function aoMudar(itens) {
   const voltar = [];
   for (const it of itens) {
     const m = it.metadata?.[TAG];
+    if (m?.papel === PAPEL + "Botao") { const c = pos.get(it.id); if (c && Math.hypot(c.x - it.position.x, c.y - it.position.y) > 1) voltar.push([it.id, c]); continue; } // botão não sai do lugar
     if (m?.papel !== PAPEL) continue;
     const casa = pos.get(it.id);
     if (!casa || Math.hypot(casa.x - it.position.x, casa.y - it.position.y) < 1) continue;
@@ -109,7 +143,16 @@ const enfileirar = (f) => (fila = fila.then(f).catch((e) => console.error("[trib
 export async function iniciarMao(_OBR, _SDK) {
   OBR = _OBR; SDK = _SDK;
   eu = await OBR.player.getId(); gm = (await OBR.player.getRole()) === "GM";
-  OBR.player.onChange((p) => { const g = p.role === "GM"; if (g !== gm) { gm = g; enfileirar(sincronizar); } });
+  OBR.player.onChange(async (p) => {
+    const g = p.role === "GM"; if (g !== gm) { gm = g; enfileirar(sincronizar); }
+    // clicar num botão = selecionar só ele. Solta a seleção pra dar pra clicar de novo
+    if (p.selection?.length !== 1) return;
+    try {
+      const [it] = await OBR.scene.local.getItems([p.selection[0]]), m = it?.metadata?.[TAG];
+      if (m?.papel !== PAPEL + "Botao") return;
+      await OBR.player.deselect([it.id]); await apertar(m.botao);
+    } catch (e) { console.error("[tribunal] botão", e); }
+  });
   const ler = (m) => { st = m[TAG] ?? null; enfileirar(sincronizar); };
   OBR.scene.onMetadataChange(ler);
   OBR.scene.local.onChange((its) => enfileirar(() => aoMudar(its)));

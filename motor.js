@@ -1,15 +1,22 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, TRUQUE_EM, carta, idMesa, DONO, testemunha } from "./cartas.js?v=13";
-import { avisoDe } from "./quadro.js?v=13";
-import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=13";
-import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=13";
+import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha } from "./cartas.js?v=14";
+import { avisoDe } from "./quadro.js?v=14";
+import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=14";
+import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora } from "./golpes.js?v=14";
+import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=14";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
 const embaralhar = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const ler = async () => (await OBR.scene.getMetadata())[TAG] ?? null;
-const avisar = (txt, tipo = "DEFAULT", para = "ALL") => OBR.broadcast.sendMessage(AVISO, { txt, tipo }, { destination: para });
+// cena: como o aviso aparece por cima da tela (cena.html): { t: "grito" | "fala" | "faixa" | "prova", ... }. Sem cena = recado pequeno.
+const avisar = (txt, tipo = "DEFAULT", para = "ALL", cena = undefined) => OBR.broadcast.sendMessage(AVISO, { txt, tipo, ...(cena ? { cena } : {}) }, { destination: para });
+const fala = (st, id, nome, extra = {}) => ({ t: "fala", nome, lado: "vulto", retrato: "vulto", titulo: carta(id).nome, txt: carta(id).texto, img: urlFrente(st, id), ...extra });
+const VULTO = "Dr. Vulto", QUESTAO = { 1: "Houve negligência?", 2: "Quem matou o Bronzor?", 3: "A licença da Lyra" };
+const rostoDe = (st, pid) => (PERSONAGENS.includes(st.vinc?.[pid]) ? st.vinc[pid].toLowerCase() : undefined);
+const juiz = (txt, sub, bom) => ({ t: "grito", txt, sub, lado: bom ? "juiz" : "ruim" });
+const alega = (st, id) => avisar(`A escola alega: ${carta(id).nome}! ${carta(id).texto}`, "WARNING", "ALL", fala(st, id, VULTO));
 
 export function estadoNovo(antigo = {}) {
   const ids = (t) => CARTAS.filter((k) => t.includes(k.tipo)).map((k) => k.id);
@@ -90,10 +97,11 @@ function perderAlegacao(st) {
   if (p.length) { st.semRetruca = true; return "Só sobrou a última Alegação da escola: nela, o Vulto não vai poder retrucar."; }
   return "A escola não tem mais Alegações na pilha.";
 }
+// o aviso da Alegação vem antes do Truque e da testemunha que entram com ela
 function comecarAlegacao(st, id) {
-  st.nAleg = (st.nAleg ?? 0) + 1; st.retrucas = 0;
+  st.nAleg = (st.nAleg ?? 0) + 1; st.retrucas = 0; delete st.contra;
   completar(st, "escola", "escola");
-  verAviso(id);
+  alega(st, id); verAviso(id);
   if (carta(id).cena) { chamar(st, carta(id).depoe, "vulto"); return; }   // depoimento: quem fala é a testemunha, sem ícone e sem Truque
   st.ultimaE = carta(id).icones;
   if (!(TRUQUE_EM[st.ponto] ?? []).includes(st.nAleg)) return;
@@ -103,7 +111,7 @@ function comecarAlegacao(st, id) {
     const m = st.maos[pid] ?? [], leva = m.filter(doBaralho);       // as cartas escritas pelos jogadores ficam
     if (leva.length) { const c = embaralhar(leva)[0]; m.splice(m.indexOf(c), 1); st.montes.descJ.push(c); }
   }
-  avisar(`Truque do Vulto: ${carta(t).nome}! ${carta(t).nota}`, "WARNING");
+  avisar(`Truque do Vulto: ${carta(t).nome}! ${carta(t).nota}`, "WARNING", "ALL", fala(st, t, "Truque do Vulto", { nota: carta(t).nota }));
 }
 // ---------- depoimento: a cena é RP; aqui só ficam a chamada, as contas e o resultado
 const alegacaoNaMesa = (st) => Object.keys(st.mesa).find((id) => carta(id)?.tipo === "alegacao");
@@ -111,15 +119,19 @@ function chamar(st, id, lado) {
   const t = testemunha(id); if (!t) return false;
   st.depo = { id, lado: lado ?? t.lado, perguntou: [], mentiras: 0 };
   (st.depos ??= {})[st.depo.lado] = (st.depos[st.depo.lado] ?? 0) + 1;
-  avisar(`${st.depo.lado === "vulto" ? "O Vulto chama" : "Os Rangers chamam"}: ${t.nome}!${t.fala ? ` "${t.fala}"` : ""}`, st.depo.lado === "vulto" ? "WARNING" : "INFO");
+  avisar(`${st.depo.lado === "vulto" ? "O Vulto chama" : "Os Rangers chamam"}: ${t.nome}!${t.fala ? ` "${t.fala}"` : ""}`, st.depo.lado === "vulto" ? "WARNING" : "INFO", "ALL",
+    t.fala ? { t: "fala", nome: t.nome, lado: st.depo.lado, titulo: st.depo.lado === "vulto" ? "Testemunha da escola" : "Testemunha dos Rangers", txt: `"${t.fala}"` } : { t: "faixa", titulo: t.nome, lado: st.depo.lado, txt: st.depo.lado === "vulto" ? "O Vulto chama pra depor." : "Os Rangers chamam pra depor." });
   return true;
 }
-const perderPaciencia = (st) => { st.cont.paciencia = Math.max(0, (st.cont.paciencia ?? 3) - 1); };
+const perderPaciencia = (st) => { st.cont.paciencia = Math.max(0, (st.cont.paciencia ?? 3) - 1); return sobrouPaciencia(st); };
+const sobrouPaciencia = (st) => (st.cont.paciencia ? `Paciência do juiz: ${st.cont.paciencia}.` : "A paciência do juiz acabou!");
+const avisarFim = (txt, tipo, nome) => avisar(txt, tipo, "ALL", { t: "faixa", titulo: nome, txt: txt.replace(nome, "").trim().replace(/^./, (c) => c.toUpperCase()), lado: tipo === "SUCCESS" ? "rangers" : tipo === "WARNING" ? "vulto" : "juiz" });
 // res: "ajudou" quem chamou | "empate" | "virou" contra quem chamou
 function fecharDepo(st, res) {
   const d = st.depo; if (!d) return false;
   const nome = testemunha(d.id).nome, al = alegacaoNaMesa(st), cena = al && carta(al).cena && d.lado === "vulto";
-  st.autos ??= {}; delete st.depo;
+  st.autos ??= {}; delete st.depo; delete st.protesto;
+  const avisar = (txt, tipo) => avisarFim(txt, tipo, nome);
   const cai = () => { if (!al) return ""; delete st.mesa[al]; return ` Cai a Alegação: ${carta(al).nome}.`; };
   if (d.lado === "rangers") {
     if (res === "ajudou") avisar(`${nome} ajudou os Rangers!${cai()}`, "SUCCESS");
@@ -158,9 +170,9 @@ async function vultoResponde(st) {
     const pede = carta(ataque).icones, grupos = pede.includes("ultima") ? [st.ultimaE ?? []] : pede.map((i) => [i]);
     const usa = [];
     for (const g of grupos) { const id = mao.filter((x) => !usa.includes(x) && temAlgum(carta(x).icones, g)).sort((a, b) => (carta(a).forte ? 1 : 0) - (carta(b).forte ? 1 : 0) || carta(a).icones.length - carta(b).icones.length)[0]; if (id) usa.push(id); }
-    if (usa.length < grupos.length) { avisar(`O Vulto não tem resposta! ${perderAlegacao(st)}`, "SUCCESS"); return true; }
+    if (usa.length < grupos.length) { const r = perderAlegacao(st); avisar(`O Vulto não tem resposta! ${r}`, "SUCCESS", "ALL", { t: "faixa", titulo: "O Vulto não tem resposta!", txt: r, lado: "rangers" }); return true; }
     for (const id of usa) await jogar(id, ataque);
-    avisar(`O Vulto responde ao Ataque: ${usa.map((id) => `${carta(id).nome}. ${carta(id).texto}`).join(" ")}`, "WARNING");
+    for (const id of usa) avisar(`O Vulto responde ao Ataque: ${carta(id).nome}. ${carta(id).texto}`, "WARNING", "ALL", fala(st, id, VULTO, { nota: "Ele respondeu ao Ataque." }));
     return true;
   }
   const al = naMesa.find((id) => carta(id)?.tipo === "alegacao");
@@ -168,11 +180,11 @@ async function vultoResponde(st) {
   if (carta(al).cena) { avisar("Aqui quem fala é a testemunha. Use a parte DEPOIMENTO.", "WARNING", "LOCAL"); return false; }
   const max = st.semRetruca ? 0 : st.mesa.t3 ? 2 : 1;
   if ((st.retrucas ?? 0) >= max) { avisar(max ? "O Vulto já retrucou nesta Alegação." : "O Vulto não pode retrucar nesta Alegação.", "WARNING", "LOCAL"); return false; }
-  const id = melhor(carta(al).icones, false);
-  if (!id) { avisar("O Vulto não tem como retrucar.", "SUCCESS"); st.retrucas = max; return true; }
-  const comum = carta(id).icones.filter((i) => carta(al).icones.includes(i));
+  const resta = pedeAgora(st, al), pedidos = resta.length ? resta : carta(al).icones, id = melhor(pedidos, false);
+  if (!id) { avisar("O Vulto não tem como retrucar.", "SUCCESS", "ALL", { t: "faixa", titulo: "O Vulto não tem como retrucar!", lado: "rangers" }); st.retrucas = max; return true; }
+  const comum = carta(id).icones.filter((i) => pedidos.includes(i)), cubram = `Cubram de novo com ${resta.length ? nomes(comum) : "qualquer Prova"}.${carta(id).nota ? ` ${carta(id).nota}` : ""}`;
   await jogar(id, al); st.retrucas = (st.retrucas ?? 0) + 1;
-  avisar(`O Vulto retruca: ${carta(id).nome}! ${carta(id).texto} Cubram de novo com ${nomes(comum)}.${carta(id).nota ? ` ${carta(id).nota}` : ""}`, "WARNING");
+  avisar(`O Vulto retruca: ${carta(id).nome}! ${carta(id).texto} ${cubram}`, "WARNING", "ALL", fala(st, id, VULTO, { nota: cubram }));
   return true;
 }
 function comprar(st, monte, para, n = 1) {
@@ -212,7 +224,8 @@ function recolherMesa(st, ficam = null) {
   }
 }
 function recesso(st) {
-  recolherMesa(st);
+  recolherMesa(st); delete st.protesto; delete st.contra;
+  if (st.bolso) { st.montes.arquivo.unshift(...st.bolso.ids); delete st.bolso; }
   // as provas usadas pelos jogadores ficam no descarte: só voltam se o baralho acabar
   st.montes.arquivo = embaralhar([...st.montes.arquivo, ...st.montes.descJ.filter((id) => carta(id)?.tipo === "arquivo")]);
   st.montes.escola = embaralhar([...st.montes.escola, ...st.montes.descE]);
@@ -225,7 +238,7 @@ export const CONTADORES = {
   paciencia: { max: 3, r: 20, cor: "#ff5a3c", nome: "Paciência do juiz", ...CONTADORES_SALA.paciencia },
   preparo: { max: 3, r: 20, cor: "#a6d77a", nome: "Preparo", ...CONTADORES_SALA.preparo },
 };
-const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "vultoProtesta", "fecharDepo", "usarAutos"]);
+const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "largarProtesto", "fecharDepo", "usarAutos"]);
 async function executar(p, deMestre) {
   if (SO_MESTRE.has(p.acao) && !deMestre) return;
   let st = await ler();
@@ -253,10 +266,10 @@ async function executar(p, deMestre) {
       completar(st, "escola", "escola");
       const ab = st.montes.arquivo.pop();
       if (ab) st.mesa[ab] = { face: true, pos: naCena(st.ancora, "abertura") };
-      avisar(`Ponto ${n} começou. ${n > 1 ? "Entraram provas novas, e cada" : "Cada"} um completou 3 cartas${ab ? `, e o Miles abriu "${carta(ab).nome}"` : ""}.`, "INFO");
+      avisar(`Ponto ${n} começou. ${n > 1 ? "Entraram provas novas, e cada" : "Cada"} um completou 3 cartas${ab ? `, e o Miles abriu "${carta(ab).nome}"` : ""}.`, "INFO", "ALL", { t: "faixa", titulo: `Questão ${n}: ${QUESTAO[n]}`, lado: "miles", txt: `${n > 1 ? "Entraram provas novas, e cada" : "Cada"} um completou 3 cartas.${ab ? ` O Miles abriu "${carta(ab).nome}".` : ""}` });
       break;
     }
-    case "recesso": recesso(st); avisar("Recesso: a mesa foi recolhida."); break;
+    case "recesso": recesso(st); avisar("Recesso: a mesa foi recolhida.", "DEFAULT", "ALL", { t: "faixa", titulo: "Recesso", txt: "A mesa foi recolhida.", lado: "juiz" }); break;
     case "limparMesa": {
       // a posição que vale é a do item na cena: a Abertura arrastada pra Cobertura foi usada
       const ab = naCena(st.ancora, "abertura"), its = await OBR.scene.items.getItems((i) => i.metadata?.[TAG]?.papel === "carta");
@@ -264,18 +277,68 @@ async function executar(p, deMestre) {
       break;
     }
     case "vulto": if (!(await vultoResponde(st))) return; break;
-    case "perdeAlegacao": avisar(perderAlegacao(st), "SUCCESS"); break;
+    case "perdeAlegacao": { const r = perderAlegacao(st); avisar(r, "SUCCESS", "ALL", { t: "faixa", titulo: "A escola recua!", txt: r, lado: "rangers" }); break; }
     case "depor": if (!chamar(st, p.id, p.lado)) return; break;
     case "perguntou": { const l = st.depo?.perguntou; if (!l) return; const i = l.indexOf(p.pid); if (i >= 0) l.splice(i, 1); else l.push(p.pid); break; }
-    case "protesto": {
-      if (st.depo?.lado !== "vulto") return;
-      if (!p.certo) { perderPaciencia(st); avisar("PROTESTO negado! A prova não contradiz a frase. O juiz perde 1 de paciência.", "WARNING"); break; }
-      const pede = testemunha(st.depo.id).mentiras ?? 1; st.depo.mentiras++;
-      avisar(`PROTESTO aceito! A mentira caiu.${st.depo.mentiras < pede ? " Mas a testemunha ainda se segura." : ""}`, "SUCCESS");
-      if (st.depo.mentiras >= pede) fecharDepo(st, "virou");
+    // ---------- PROTESTO: alguém aperta o botão na mão, mostra a prova e o mestre decide como juiz
+    case "protestar": {
+      const lado = p.lado === "vulto" && deMestre ? "vulto" : "rangers", nao = impedeProtesto(st, lado);
+      if (nao) { avisar(nao, "WARNING", "ALL", { so: quem }); return; }
+      st.protesto = { lado, quem };
+      if (lado === "vulto") {
+        if (st.depo.vulto) avisar("Ele já protestou nesta testemunha. Repita só se a sua cola mandar.", "INFO", "LOCAL");
+        st.depo.vulto = (st.depo.vulto ?? 0) + 1;
+        avisar("O Vulto: PROTESTO! Vocês têm uma frase pra ligar a pergunta ao caso.", "WARNING", "ALL", { t: "grito", txt: "PROTESTO!!", lado, rosto: "vulto", sub: "Vocês têm uma frase pra ligar a pergunta ao caso" });
+      } else avisar(`${eu}: PROTESTO! Aponte a frase e mostre a prova.`, "SUCCESS", "ALL", { t: "grito", txt: "PROTESTO!!", lado: "miles", rosto: "miles", quem: rostoDe(st, quem), sub: `${eu}, aponte a frase e mostre a prova` });
       break;
     }
-    case "vultoProtesta": avisar("O Vulto: PROTESTO! A pergunta saiu do assunto. Vocês têm uma frase pra ligar ela ao caso.", "WARNING"); return;
+    // a prova do PROTESTO: da mão, da mesa ou dos autos. Só mostra; quem gasta (ou não) é a decisão do juiz
+    case "mostrar": {
+      if (st.protesto?.lado !== "rangers" || (quem !== st.protesto.quem && !deMestre)) { avisar("Só quem protestou mostra a prova.", "WARNING", "ALL", { so: quem }); return; }
+      const dono = st.protesto.quem, tem = (st.maos[dono] ?? []).includes(p.carta) || st.mesa[p.carta]?.face || (st.provas ?? []).includes(p.carta);
+      if (!tem) return;
+      st.protesto.prova = p.carta;
+      avisar(`${nomeDe(st, dono)} mostra: ${carta(p.carta).nome}`, "SUCCESS", "ALL", { t: "prova", img: urlFrente(st, p.carta), txt: `${nomeDe(st, dono)} mostra a prova`, lado: "rangers" });
+      break;
+    }
+    case "largarProtesto": if (!st.protesto) return; delete st.protesto; avisar("O protesto foi retirado."); break;
+    case "protesto": {
+      const pr = st.protesto; delete st.protesto;
+      if (pr?.lado === "vulto") {
+        avisar(p.certo ? "Protesto do Vulto aceito: a pergunta não vale." : "Protesto do Vulto negado: a testemunha tem que responder.", p.certo ? "WARNING" : "SUCCESS", "ALL", p.certo ? juiz("ACEITO!", "A pergunta não vale", false) : juiz("NEGADO!", "A testemunha tem que responder", true));
+        break;
+      }
+      if (st.depo?.lado !== "vulto") return;
+      if (!p.certo) { const r = perderPaciencia(st); avisar("PROTESTO negado! A prova não contradiz a frase. O juiz perde 1 de paciência.", "WARNING", "ALL", juiz("NEGADO!", `A prova não contradiz a frase. ${r}`, false)); break; }
+      // contradisse: a carta da mão é gasta e fica nos autos
+      const mao = st.maos[pr?.quem];
+      if (pr?.prova && mao?.includes(pr.prova)) { anexar(st, pr.prova); descartar(st, pr.prova); if (mao.length < MAO) comprar(st, "jogadores", pr.quem, 1); }
+      const pede = testemunha(st.depo.id).mentiras ?? 1; st.depo.mentiras++;
+      const falta = st.depo.mentiras < pede ? " Mas a testemunha ainda se segura." : "";
+      avisar(`PROTESTO aceito! A mentira caiu.${falta}`, "SUCCESS", "ALL", juiz("ACEITO!", `A mentira caiu.${falta}`, true));
+      if (!falta) fecharDepo(st, "virou");
+      break;
+    }
+    // ---------- os golpes do Miles: qualquer jogador chama, o Preparo é de todos
+    case "golpe": {
+      const G = GOLPES[p.g], gratis = !!p.gratis && deMestre; if (!G) return;
+      const nao = impede(st, p.g, gratis); if (nao) { avisar(nao, "WARNING", "ALL", { so: quem }); return; }
+      if (!gratis) st.cont.preparo -= G.custo;
+      const al = alegacaoNaMesa(st); let sub = "";
+      if (p.g === "semFundamento") {
+        if (st.depo) sub = "A pergunta do Vulto cai"; else { const r = retrucaNaMesa(st); sub = `Cai a retruca: ${carta(r).nome}`; descartar(st, r); }
+      } else if (p.g === "bolso") { st.bolso = { quem, ids: [st.montes.arquivo.pop(), st.montes.arquivo.pop()].filter(Boolean) }; sub = st.vinc[quem] ? `${eu} escolhe a prova` : "Escolham a prova"; }
+      else if (p.g === "quisDizer") sub = "O ícone errado conta como o certo";
+      else if (p.g === "contra") { st.contra = al; const r = pedeAgora(st, al); sub = r.length ? `Agora só pede ${r.map((i) => ICONES[i].nome).join(" e ")}` : "Perdeu o RELATO: qualquer Prova serve"; }
+      avisar(`Miles: ${G.grito} ${sub}.`, "SUCCESS", "ALL", { t: "grito", txt: G.grito, lado: "miles", rosto: "miles", sub });
+      break;
+    }
+    case "bolsoFica": {
+      const B = st.bolso; if (!B?.ids.includes(p.carta) || (quem !== B.quem && !deMestre)) return;
+      const para = st.vinc[p.para] ? p.para : st.vinc[B.quem] ? B.quem : null; if (!para) return;
+      (st.maos[para] ??= []).push(p.carta); st.montes.arquivo.unshift(...B.ids.filter((id) => id !== p.carta)); delete st.bolso;
+      avisar(`O Miles entregou uma prova do bolso pra ${nomeDe(st, para)}.`, "SUCCESS"); break;
+    }
     case "fecharDepo": if (!fecharDepo(st, p.res)) return; break;
     case "usarAutos": {
       if (!st.autos?.[p.lado]) return;
@@ -284,8 +347,10 @@ async function executar(p, deMestre) {
     case "contador": {
       const c = CONTADORES[p.grupo]; if (!c) return;
       st.cont ??= { placar: 0, paciencia: 3, preparo: 0 };
-      const v = p.valor != null ? p.valor : (st.cont[p.grupo] ?? 0) + (p.delta ?? 0);
+      const v = p.valor != null ? p.valor : (st.cont[p.grupo] ?? 0) + (p.delta ?? 0), antes = st.cont[p.grupo] ?? 0;
       st.cont[p.grupo] = Math.max(0, Math.min(c.max, v));
+      if (p.grupo === "paciencia" && st.cont.paciencia < antes) avisar(`O juiz bate o martelo! ${sobrouPaciencia(st)}`, "WARNING", "ALL", juiz("ORDEM!", sobrouPaciencia(st), false));
+      if (p.grupo === "placar" && st.cont.placar > antes) avisar(`Ponto dos Rangers! Placar: ${st.cont.placar}.`, "SUCCESS", "ALL", { t: "faixa", titulo: "Ponto dos Rangers!", txt: `Placar: ${st.cont.placar} de 3`, lado: "rangers" });
       break;
     }
     case "porAlegacao": {
@@ -293,7 +358,6 @@ async function executar(p, deMestre) {
       tirar(st, p.carta);
       st.mesa[p.carta] = { face: true, pos: await destino(st, p.carta, "alegacao") };
       comecarAlegacao(st, p.carta);
-      avisar(`A escola alega: ${carta(p.carta).nome}! ${carta(p.carta).texto}`, "WARNING");
       break;
     }
     case "inapta": if (!st.montes.alegacoes.includes("p3e") && !st.mesa.p3e) { entrarNaPilha(st, "p3e"); avisar("Entrou uma nova Alegação na pilha.", "WARNING"); } break;
@@ -322,13 +386,13 @@ async function executar(p, deMestre) {
       const slot = p.monte === "arquivo" ? "abertura" : null;
       st.mesa[id] = { face: true, pos: await destino(st, id, slot) };
       if (carta(id).tipo === "alegacao") comecarAlegacao(st, id);
-      if (carta(id).tipo === "alegacao") avisar(`A escola alega: ${carta(id).nome}! ${carta(id).texto}`, "WARNING");
       break;
     }
     case "jogar": {
       const de = p.de ?? quem, mao = st.maos[de] ?? [];
       if (!mao.includes(p.carta)) return;
       if (de !== quem && !deMestre) return;
+      if (st.protesto?.lado === "rangers" && st.protesto.quem === de) return executar({ acao: "mostrar", quem, carta: p.carta }, deMestre); // no PROTESTO, arrastar pra mesa mostra a prova
       // arrastou da mão: encaixa na casa mais perto de onde soltou; no descarte, descarta
       let onde = null;
       if (p.pos) {
@@ -362,7 +426,6 @@ async function executar(p, deMestre) {
       const aberta = ["alegacoes", "arquivo", "descJ", "descE"].includes(p.monte);
       st.mesa[id] = { face: aberta, pos: p.pos };
       if (carta(id)?.tipo === "alegacao") comecarAlegacao(st, id);
-      if (carta(id)?.tipo === "alegacao") avisar(`A escola alega: ${carta(id).nome}! ${carta(id).texto}`, "WARNING");
       break;
     }
     case "virar": if (st.mesa[p.carta]) st.mesa[p.carta].face = !st.mesa[p.carta].face; break;

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8" /><title>Tribunal (cena)</title>
+<link href="https://fonts.googleapis.com/css2?family=Protest+Revolution&family=Teko:wght@500;600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; pointer-events: none; }
+  #palco { position: fixed; inset: 0; }
+  .rangers { --c1: #7fc04f; --c2: #2f6a1c; --c3: #142408; } .vulto { --c1: #a06ad0; --c2: #4a2361; --c3: #111017; }
+  .miles { --c1: #f6df96; --c2: #2a3b80; --c3: #0b1330; } .juiz { --c1: #ffb257; --c2: #8a4a1c; --c3: #2a1206; } .ruim { --c1: #ff7a5a; --c2: #b3201d; --c3: #2a0808; }
+
+  /* grito: tira inclinada atrás, quem gritou à esquerda (a cabeça passa por cima da tira) e o logo à direita */
+  .grito { position: absolute; inset: 0; --h: min(56vh, 37vw); }
+  .grito .tira { position: absolute; left: -4vw; right: -4vw; top: calc(50% - var(--h) * .36); height: calc(var(--h) * .86); overflow: hidden; border: solid #fff; border-width: 6px 0;
+    background: repeating-linear-gradient(90deg, #ffffff2e 0 3px, transparent 3px 34px, #ffffff14 34px 42px, transparent 42px 71px), linear-gradient(90deg, var(--c3), var(--c2) 45%, var(--c1)); box-shadow: 0 12px 40px #000a; animation: tira .22s ease-out both; }
+  .grito .rosto { position: absolute; left: -.3vw; top: calc(50% + var(--h) * .5 + 6px - var(--h)); height: var(--h); filter: drop-shadow(10px 4px 0 #0007); animation: rosto .3s .08s cubic-bezier(.2,1.4,.4,1) both; }
+  .grito .balao { position: absolute; right: 2vw; top: 47%; width: min(47vw, 860px); translate: 0 -50%; animation: soco .34s .12s cubic-bezier(.2,1.8,.4,1) both, treme .3s .46s linear; }
+  .grito.dir .tira { background: repeating-linear-gradient(90deg, #ffffff2e 0 3px, transparent 3px 34px, #ffffff14 34px 42px, transparent 42px 71px), linear-gradient(270deg, var(--c3), var(--c2) 45%, var(--c1)); }
+  .grito.dir .rosto { left: auto; right: -1vw; --de: 60vw; filter: drop-shadow(-10px 4px 0 #0007); }
+  .grito.dir .balao { right: auto; left: 3vw; }
+  .grito.so .balao { right: 50%; translate: 50% -50%; }
+  .grito svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 12px 0 #0007); }
+  .grito .sub { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -22%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: 46vw; box-sizing: border-box; font: 600 clamp(18px, 2vw, 30px)/1.05 Teko; letter-spacing: 1.5px; color: #fff; background: var(--c3); border: 3px solid var(--c1); padding: 9px 20px 5px; text-align: center; }
+  .grito.so .sub { max-width: 80vw; }
+  .grito .sub img { height: 74px; margin: -26px 0 -10px -8px; }  @keyframes tira { from { transform: scaleY(0); } }
+  @keyframes rosto { from { transform: translateX(var(--de, -60vw)); } }
+  @keyframes soco { from { transform: scale(3); opacity: 0; } }
+  @keyframes treme { 20% { transform: translate(-14px, 8px); } 40% { transform: translate(12px, -9px); } 60% { transform: translate(-8px, -5px); } 80% { transform: translate(6px, 5px); } }
+
+  /* fala: caixa de diálogo com o nome */
+  .fala { position: absolute; left: 50%; bottom: 84px; width: min(940px, 92vw); transform: translateX(-50%); display: flex; align-items: flex-end; gap: 16px; animation: sobe .25s ease-out both; }
+  .fala > img { width: 168px; flex: none; border-radius: 12px; box-shadow: 0 10px 24px #000a; transform: rotate(-3deg); }
+  .fala .caixa { position: relative; flex: 1; min-width: 0; padding: 32px 24px 18px; background: #0b1330f2; border: 4px solid var(--c1); border-radius: 14px; box-shadow: 0 10px 0 #0006; color: #fff; }
+  .fala .retrato { position: absolute; right: 14px; bottom: 100%; height: 190px; filter: drop-shadow(5px 0 0 #0006); }
+  .fala .nome { position: absolute; left: 18px; top: -22px; padding: 7px 18px 3px; font: 600 26px/1 Teko; letter-spacing: 2px; color: #fff; background: var(--c2); border: 3px solid var(--c1); border-radius: 8px; }
+  .fala .tit { font: 600 25px/1.05 Teko; letter-spacing: 1.5px; color: var(--c1); }
+  .fala .txt { font: 500 22px/1.38 Lora; }
+  .fala .nota { margin-top: 8px; font: 700 17px/1.35 Lora; color: #ffd98a; }
+  @keyframes sobe { from { transform: translate(-50%, 60px); opacity: 0; } }
+
+  /* faixa: começo de ponto, resultado */
+  .faixa { position: absolute; left: 0; right: 0; top: 34%; padding: 20px 8vw 16px; text-align: center; color: #fff; background: linear-gradient(90deg, transparent, var(--c3) 14%, var(--c2) 50%, var(--c3) 86%, transparent); animation: abre .25s ease-out both; }
+  .faixa .tit { font: italic 800 clamp(34px, 5vw, 64px)/1.05 'Playfair Display'; text-shadow: 3px 3px 0 var(--c3); text-wrap: balance; }
+  .faixa .txt { margin: 8px auto 0; max-width: 900px; font: 500 21px/1.35 Lora; color: #ffeccb; text-wrap: balance; }
+  @keyframes abre { from { transform: scaleY(0); } }
+
+  /* prova apresentada */
+  .prova { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .prova img { height: min(58vh, 588px); border-radius: 26px; box-shadow: 0 0 0 6px #fff, 0 0 70px 20px var(--c1); animation: soco .32s cubic-bezier(.2,1.6,.4,1) both; }
+  .prova div { padding: 9px 22px 4px; font: 600 28px/1 Teko; letter-spacing: 2px; color: #fff; background: var(--c3); border: 3px solid var(--c1); border-radius: 8px; }
+
+  /* recado pequeno, no canto */
+  #notas { position: absolute; left: 50%; top: 76px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(620px, 92vw); }
+  .recado { padding: 9px 20px; font: 500 17px/1.35 Lora; color: #fff; background: #0b1330f2; border: 2px solid #d9b45a; border-left-width: 9px; border-radius: 8px; box-shadow: 0 5px 14px #0009; animation: cai .2s ease-out both; }
+  .recado.SUCCESS { border-color: #8fcf5f; } .recado.WARNING, .recado.ERROR { border-color: #ff8a4a; } .recado.INFO { border-color: #8fd0ff; }
+  @keyframes cai { from { transform: translateY(-24px); opacity: 0; } }
+  .sai { transition: opacity .22s, translate .22s; opacity: 0; translate: 0 -10px; }
+  @media (prefers-reduced-motion: reduce) { *, .grito .balao { animation-duration: .01s !important; animation-delay: 0s !important; } }
+</style></head>
+<body><div id="palco"></div><div id="notas" aria-live="polite"></div>
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const V = new URL(location.href).searchParams.get("v") ?? "14";
+const { BASE } = await import(`./comum.js?v=${V}`), { logoSvg } = await import(`./logo.js?v=${V}`);
+const PALCO = "futuropoke.tribunal/palco", RESPOSTA = "futuropoke.tribunal/palco-r";
+const palco = document.getElementById("palco"), notas = document.getElementById("notas");
+const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const el = (cls, txt, pai) => { const d = document.createElement("div"); d.className = cls; if (txt != null) d.textContent = txt; pai?.append(d); return d; };
+const foto = (src, cls, pai) => { const i = new Image(); i.src = src; i.className = cls ?? ""; i.alt = ""; i.onerror = () => i.remove(); pai.append(i); return i; };
+const lado = (c, t) => ["rangers", "vulto", "miles", "juiz", "ruim"].includes(c.lado) ? c.lado : t === "SUCCESS" ? "rangers" : "juiz";
+
+// cada cena monta o próprio HTML e devolve quanto tempo fica (ms)
+const CENAS = {
+  grito(c, d) {
+    const L = lado(c, d.tipo), g = el(`grito ${L}${c.rosto ? "" : " so"}${c.rosto === "vulto" ? " dir" : ""}`, null, palco); // o Vulto grita da direita, de frente pro Miles
+    el("tira", null, g); if (c.rosto) foto(`${BASE}rosto-${c.rosto}.webp`, "rosto", g);
+    const b = el("balao", null, g); b.innerHTML = logoSvg(c.txt, c.logo ?? L);
+    if (c.sub) { const s = el("sub", null, b); if (c.quem) foto(`${BASE}rosto-${c.quem}.webp`, "", s); el("", c.sub, s); }
+    return [g, 1900 + (c.sub?.length ?? 0) * 16];
+  },  fala(c, d) {
+    const f = el(`fala ${lado(c, d.tipo)}`, null, palco); if (c.img) foto(c.img, "", f);
+    const x = el("caixa", null, f); if (c.retrato) foto(`${BASE}retrato-${c.retrato}.webp`, "retrato", x); el("nome", c.nome, x); if (c.titulo) el("tit", c.titulo, x);
+    const t = el("txt", null, x); if (c.nota) el("nota", c.nota, x);
+    // a caixa já nasce do tamanho final; as letras vão aparecendo
+    const vis = document.createElement("span"), inv = document.createElement("span"); inv.style.opacity = 0; t.append(vis, inv);
+    let i = calmo ? c.txt.length : 0; const passo = () => { vis.textContent = c.txt.slice(0, i); inv.textContent = c.txt.slice(i); if (i < c.txt.length && f.isConnected) { i += 2; setTimeout(passo, 30); } }; passo();
+    return [f, 2600 + (c.txt.length + (c.nota?.length ?? 0)) * 52];
+  },
+  faixa(c, d) { const f = el(`faixa ${lado(c, d.tipo)}`, null, palco); el("tit", c.titulo, f); if (c.txt) el("txt", c.txt, f); return [f, 2200 + (c.txt?.length ?? 0) * 40]; },
+  prova(c, d) { const p = el(`prova ${lado(c, d.tipo)}`, null, palco); foto(c.img, "", p); el("", c.txt, p); return [p, 4200]; },
+};
+
+let fila = [], total = 0, vivos = 0, tocando = false;
+async function tocar() {
+  if (tocando) return; tocando = true;
+  while (fila.length) {
+    const d = fila.shift(), [e, ms] = CENAS[d.cena.t](d.cena, d), t0 = Date.now();
+    // com mais coisa na fila, a cena anda mais rápido, mas ainda dá tempo de ler
+    // grito e prova não esperam ninguém: cortam a fala que estiver na tela
+    const corta = () => fila.some((f) => f.cena.t === "grito" || f.cena.t === "prova"), minimo = d.cena.t === "grito" ? 1200 : 350;
+    while (Date.now() - t0 < (corta() ? minimo : ms * (fila.length ? 0.6 : 1))) await espera(60);
+    e.classList.add("sai"); await espera(220); e.remove();
+  }
+  tocando = false; talvezFim();
+}
+async function recado(d) {
+  vivos++; const e = el(`recado ${d.tipo ?? ""}`, d.txt, notas); while (notas.children.length > 4) notas.firstChild.remove();
+  await espera(2600 + d.txt.length * 45); e.classList.add("sai"); await espera(220); e.remove(); vivos--; talvezFim();
+}
+const responder = (o) => OBR.broadcast.sendMessage(RESPOSTA, o, { destination: "LOCAL" });
+async function talvezFim() { await espera(500); if (!tocando && !vivos && !fila.length) responder({ fim: total }); }
+
+OBR.onReady(async () => {
+  OBR.broadcast.onMessage(PALCO, ({ data }) => {
+    total += data.ds.length; responder({ recebi: total });
+    for (const d of data.ds) { if (CENAS[d.cena?.t]) fila.push(d); else recado(d); }
+    tocar();
+  });
+  try { await Promise.race([Promise.all(["100px 'Protest Revolution'", "600 24px Teko", "500 20px Lora"].map((f) => document.fonts.load(f, "PROTESTOÓÃÇ!"))), espera(1500)]); } catch {}
+  responder({ pronto: true });
+});
+</script></body></html>

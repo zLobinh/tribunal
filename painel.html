@@ -11,7 +11,7 @@
   h2 { margin: 0 0 8px; font: 600 20px Teko; letter-spacing: 2px; color: #f6df96; }
   .linha { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0; }
   button { font: 600 16px Teko; letter-spacing: 1.5px; background: #1b2a5c; color: #f6df96; border: 1px solid #d9b45a88; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
-  button:hover { background: #2a3b80; } button.on { background: #d9b45a; color: #121a3d; }
+  button:hover { background: #2a3b80; } button:disabled { opacity: .45; cursor: default; } button.on { background: #d9b45a; color: #121a3d; }
   button.forte { background: #d2461b; border-color: #ffb08a; color: #fff; } button.verde { background: #2f4a1c; border-color: #a6d77a; color: #eaf3d6; }
   select, textarea, input { font: 500 13px Lora; background: #0b1330; color: #f1dc9b; border: 1px solid #d9b45a66; border-radius: 6px; padding: 3px 5px; }
   textarea { width: 100%; box-sizing: border-box; height: 46px; resize: vertical; }
@@ -34,10 +34,12 @@
   </section>
   <section><h2>DEPOIMENTO</h2>
     <p style="margin:0"><b>Pressionar:</b> cada um tem 1 pergunta por testemunha, e pode insistir em cima da resposta. Não custa nada.</p>
-    <p style="margin:6px 0 0"><b>PROTESTO:</b> se uma testemunha da escola mentir, grite, aponte a frase e mostre a prova: da mão, da Abertura ou dos autos. Se a prova não contradiz, o juiz perde 1 de paciência.</p>
+    <p style="margin:6px 0 0"><b>PROTESTO:</b> se uma testemunha da escola mentir, aperte PROTESTO!, aponte a frase e mostre a prova. Arraste a carta da mão pra mesa, use "Mostrar como prova" numa carta da mesa ou clique numa prova dos autos, aqui embaixo. Se ela não contradiz, o juiz perde 1 de paciência e a carta fica com você.</p>
     <p style="margin:6px 0 0"><b>Pokémon:</b> dá pra chamar um. Quem chama vira o Lucario intérprete, só ele pergunta, e o Pokémon não mente.</p>
   </section>
-  <section><h2>NOS AUTOS</h2><div class="peq">As provas que já foram usadas. Valem pra um PROTESTO.</div><div id="autosJog"></div></section>
+  <section><h2>SEUS BOTÕES</h2><div class="peq">São os mesmos que ficam na sua mão, embaixo do tapete.</div>
+    <div class="linha"><button class="forte" id="jProt" style="flex:1">PROTESTO!</button><button id="jMiles" style="flex:1">MILES!</button></div><div class="peq" id="jPq"></div></section>
+  <section><h2>NOS AUTOS</h2><div class="peq">As provas que já foram usadas. No seu PROTESTO, clique numa pra mostrar.</div><div id="autosJog"></div></section>
 </div>
 <div id="gm" hidden>
   <section><h2>MESA</h2>
@@ -84,6 +86,10 @@
     <div class="linha"><button id="bPerde" title="Se você julgou o Ataque na mão">A ESCOLA PERDE UMA ALEGAÇÃO</button></div>
     <div class="linha"><button id="bInapta">PÔR A INAPTA NA PILHA</button><select id="sAleg" style="flex:1"></select><button id="bPorAleg">PÔR</button></div>
   </section>
+  <section><h2>O MILES</h2>
+    <div class="peq">Os jogadores chamam ele pelo botão MILES! da mão. O golpe desconta o Preparo e resolve sozinho. Na primeira retruca do julgamento, ele grita sem ninguém pedir: use o botão de graça.</div>
+    <div class="linha"><button id="gGratis" class="verde">SEM FUNDAMENTO! DE GRAÇA</button><button id="gMiles">ABRIR OS GOLPES</button></div>
+  </section>
   <section><h2>DEPOIMENTO</h2>
     <div class="peq">Cada lado chama 1 testemunha por ponto. A ficha dela aparece no quadro do mestre. Só a fala inicial é escrita: o resto é improviso seu.</div>
     <div id="depo"></div>
@@ -99,17 +105,21 @@
 </div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "13");
+const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "14");
 const { TAG, pedir } = await import(`./comum.js?v=${V}`);
 const { PERSONAGENS, idMesa, CARTAS, TESTEMUNHAS, testemunha, carta } = await import(`./cartas.js?v=${V}`);
 const CONT = [["placar", "Placar dos Rangers", 3], ["paciencia", "Paciência do juiz", 3], ["preparo", "Preparo", 3]];
 const ALEGS = CARTAS.filter((k) => k.tipo === "alegacao");
+const { impede, impedeProtesto } = await import(`./golpes.js?v=${V}`);
+const abrirMiles = () => OBR.modal.open({ id: "futuropoke.tribunal/miles", url: new URL(`miles.html?v=${V}`, location.href).href, width: 540, height: 660 });
 const { ESCALA, SALA, TAPETE, GUIA } = await import(`./layout.js?v=${V}`);
 const { lerFichas, salvarFichas, salvarVer, fichasSalvas, verSalvo, avisoDe, SINAL } = await import(`./quadro.js?v=${V}`);
 const $ = (s) => document.querySelector(s);
-let st = null, jogadores = [];
+let st = null, jogadores = [], euId = null;
+$("#jProt").onclick = () => pedir(OBR, "protestar", { lado: "rangers" }); $("#jMiles").onclick = abrirMiles; $("#gMiles").onclick = abrirMiles;
+$("#gGratis").onclick = () => pedir(OBR, "golpe", { g: "semFundamento", gratis: true });
 
-const LARG = SALA.W * ESCALA, ALT = (TAPETE.dy + TAPETE.H) * ESCALA, LADO = (GUIA.W + 20) * ESCALA; // LADO: os quadros de regras
+const LARG = SALA.W * ESCALA, ALT = (TAPETE.dy + TAPETE.H) * ESCALA, LADO = 3 * (GUIA.W + 20) * ESCALA; // LADO: os quadros de regras
 async function centroDaTela() {
   const w = await OBR.viewport.getWidth(), h = await OBR.viewport.getHeight();
   return OBR.viewport.inverseTransformPoint({ x: w / 2, y: h / 2 });
@@ -160,9 +170,13 @@ function desenharDepo() {
   z.append(tit); if (t.fala) { const f = nota(`"${t.fala}"`); f.style.fontStyle = "italic"; z.append(f); }
   const quem = Object.entries(st.vinc ?? {}).map(([pid, n]) => botao(n, d.perguntou.includes(pid) ? "on" : "", () => pedir(OBR, "perguntou", { pid })));
   z.append(nota("Quem já perguntou (clique pra marcar):"), linhaDe(...(quem.length ? quem : [nota("ninguém ligado ainda")])));
-  z.append(linhaDe(botao("O VULTO PROTESTA", "", () => pedir(OBR, "vultoProtesta"), "1 por testemunha, se a pergunta fugiu do assunto. A cola do mestre diz quando ele protesta sempre.")));
-  if (doVulto) z.append(nota(`PROTESTO dos jogadores: a prova contradiz a frase?${pede > 1 ? ` Mentiras pegas: ${d.mentiras} de ${pede}.` : ""}`),
-    linhaDe(botao("CONTRADIZ", "verde", () => pedir(OBR, "protesto", { certo: true })), botao("NÃO CONTRADIZ", "forte", () => pedir(OBR, "protesto", { certo: false }), "O juiz perde 1 de paciência")));
+  const pr = st.protesto, decide = (certo) => () => pedir(OBR, "protesto", { certo });
+  if (!pr) z.append(linhaDe(botao("O VULTO PROTESTA", "", () => pedir(OBR, "protestar", { lado: "vulto" }), "1 por testemunha, se a pergunta fugiu do assunto. A cola do mestre diz quando ele protesta sempre.")));
+  if (pr?.lado === "vulto") z.append(nota("PROTESTO do Vulto: em uma frase, o jogador ligou a pergunta ao caso?"),
+    linhaDe(botao("LIGOU: RESPONDE", "verde", decide(false)), botao("NÃO LIGOU: PERDE A PERGUNTA", "forte", decide(true))));
+  else if (doVulto) z.append(nota(`${pr ? `PROTESTO de ${st.vinc?.[pr.quem] ?? "um jogador"}${pr.prova ? `, com "${carta(pr.prova)?.nome}"` : " (ainda sem prova)"}` : "PROTESTO dos jogadores"}: a prova contradiz a frase?${pede > 1 ? ` Mentiras pegas: ${d.mentiras} de ${pede}.` : ""}`),
+    linhaDe(botao("CONTRADIZ", "verde", decide(true)), botao("NÃO CONTRADIZ", "forte", decide(false), "O juiz perde 1 de paciência")));
+  if (pr) z.append(linhaDe(botao("DESISTIU DO PROTESTO", "", () => pedir(OBR, "largarProtesto"), "Ninguém perde nada")));
   const fim = (res) => () => pedir(OBR, "fecharDepo", { res });
   z.append(nota("Fim do depoimento:"), pede > 1
     ? linhaDe(botao("OS JOGADORES DESISTIRAM", "", fim("ajudou"), "Conta como falha: o juiz perde 1 de paciência"))
@@ -177,7 +191,10 @@ function desenharAutos() {
   }
 }
 function desenharJogador() {
-  $("#autosJog").textContent = nomesAutos();
+  const z = $("#autosJog"), meu = st?.protesto?.lado === "rangers" && st.protesto.quem === euId; z.innerHTML = "";
+  for (const id of st?.provas ?? []) { const b = botao(carta(id)?.nome ?? id, "", () => pedir(OBR, "mostrar", { carta: id })); b.disabled = !meu; b.style.margin = "2px"; z.append(b); }
+  if (!z.children.length) z.append(nota("Nenhuma prova usada ainda."));
+  const nao = impedeProtesto(st, "rangers"); $("#jProt").disabled = !!nao; $("#jPq").textContent = nao;
 }
 
 function desenhar() {
@@ -265,7 +282,7 @@ $("#bDar").onclick = () => pedir(OBR, "dar", { monte: $("#dMonte").value, para: 
 $("#eEla").onclick = () => pedir(OBR, "entregarMesa", { sub: "ela" });
 
 OBR.onReady(async () => {
-  const gm = (await OBR.player.getRole()) === "GM";
+  const gm = (await OBR.player.getRole()) === "GM"; euId = await OBR.player.getId();
   // versão: a do GitHub (versao.json) e a que está rodando no fundo da extensão (cada extensão instalada responde)
   const rodando = [];
   OBR.broadcast.onMessage("futuropoke.tribunal/versao", (ev) => { rodando.push(ev.data.V); mostrarVersao(); });

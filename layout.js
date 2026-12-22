@@ -25,6 +25,10 @@ export const MONTES = { jogadores: "jogadores", arquivo: "arquivo", alegacoes: "
 export const BANDEJA = { dy: 40, h: 300 }; // em unidades de desenho: distância do tapete e altura
 // linha i: 0 é a mão de quem olha (o mestre vê a da escola e, abaixo, uma linha por jogador)
 export const bandeja = (ancora, i = 0) => ({ x: ancora.x, y: ancora.y + (TAPETE.dy + TAPETE.H + BANDEJA.dy + i * (BANDEJA.h + 20)) * ESCALA, w: TAPETE.W * ESCALA, h: BANDEJA.h * ESCALA });
+// os botões da bandeja (centro e largura, em unidades de desenho, a partir do canto dela). As cartas ficam no meio.
+export const BOTAO = { W: 300, H: 120 };
+export const BOTOES = { protesto: { x: 225, y: 178, w: 380 }, miles: { x: 1335, y: 178, w: 380 }, aceito: { x: 1340, y: 124, w: 250 }, negado: { x: 1340, y: 222, w: 250 } };
+export const LADO_BOTAO = 430;
 // as mãos que o mestre vê, na ordem das linhas
 export const donosDoMestre = (st) => ["escola", ...Object.keys(st?.vinc ?? {})];
 // em que linha da bandeja caiu um ponto (ou -1)
@@ -39,7 +43,8 @@ export function linhaEm(ancora, p, n) {
 export const GUIA = { W: 520, H: 650 };
 export const GUIAS = {
   "guia-rodada": { dx: -(GUIA.W + 20), dy: TAPETE.dy }, "guia-casas": { dx: -2 * (GUIA.W + 20), dy: TAPETE.dy },
-  "guia-depoimento": { dx: -(GUIA.W + 20), dy: 0 }, "guia-pokemon": { dx: -2 * (GUIA.W + 20), dy: 0 },
+  "guia-depoimento": { dx: -(GUIA.W + 20), dy: 0 }, "guia-protesto": { dx: -2 * (GUIA.W + 20), dy: 0 },
+  "guia-miles": { dx: -3 * (GUIA.W + 20), dy: TAPETE.dy }, "guia-pokemon": { dx: -3 * (GUIA.W + 20), dy: 0 },
 };
 // o quadro do mestre, à direita (quadro.js): só ele vê
 export const QUADRO = { W: 1000, H: TAPETE.dy + TAPETE.H, dx: TAPETE.W + 20 };
