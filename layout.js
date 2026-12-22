@@ -23,7 +23,7 @@ export const MESA_SLOTS = {
   arquivo: { x: 125, y: 230 }, abertura: { x: 305, y: 230 },
   jogadores: { x: 125, y: 480 }, descJ: { x: 305, y: 480 },
   ataque: { x: 533, y: 230 }, alegacao: { x: 780, y: 236 }, retruca: { x: 1027, y: 230 },
-  truqueNaMesa: { x: 1070, y: 480 },   // o Truque que entrou com a Alegação
+  truqueNaMesa: { x: 1070, y: 480 },   // o Truque que o mestre usou nesta Alegação
   cob1: { x: 680, y: 480 }, cob2: { x: 880, y: 480 },
   alegacoes: { x: 1241, y: 230 }, truques: { x: 1431, y: 230 },
   escola: { x: 1241, y: 480 }, descE: { x: 1431, y: 480 },

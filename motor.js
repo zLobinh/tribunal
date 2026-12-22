@@ -1,6 +1,6 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha, valeNo } from "./cartas.js?v=18";
+import { CARTAS, ICONES, PERSONAGENS, carta, idMesa, DONO, testemunha, valeNo } from "./cartas.js?v=18";
 import { avisoDe } from "./quadro.js?v=18";
 import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=18";
 import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=18";
@@ -139,18 +139,15 @@ function perderAlegacao(st) {
   if (p.length) { st.semRetruca = true; return "Só sobrou a última Alegação da escola: nela, o Vulto não vai poder retrucar."; }
   return "A escola não tem mais Alegações na pilha.";
 }
-// o aviso da Alegação vem antes do Truque e da testemunha que entram com ela
+// o aviso da Alegação vem antes da testemunha que entra com ela
 function comecarAlegacao(st, id) {
   st.nAleg = (st.nAleg ?? 0) + 1; st.retrucas = 0; delete st.contra;
   completar(st, "escola", "escola");
   alega(st, id); verAviso(id);
-  if (carta(id).cena) { chamar(st, carta(id).depoe, "vulto"); return; }   // depoimento: quem fala é a testemunha, sem ícone e sem Truque
+  if (carta(id).cena) { chamar(st, carta(id).depoe, "vulto"); return; }   // depoimento: quem fala é a testemunha, sem ícone
   st.ultimaE = carta(id).icones;
-  if (!(TRUQUE_EM[st.ponto] ?? []).includes(st.nAleg)) return;
-  if (st.truquesMao) { st.truquesMao--; return; }                         // o mestre já usou um por conta própria: vale por este
-  usarTruque(st, st.montes.truques.at(-1));
 }
-// um Truque por Alegação: entra sozinho ou pelo botão do mestre
+// um Truque por Alegação, e só quando o mestre quer: nenhum entra sozinho
 function usarTruque(st, t) {
   if (!st.montes.truques.includes(t)) return false;
   tirar(st, t);
@@ -331,7 +328,7 @@ async function executar(p, deMestre) {
       const n = p.n; recesso(st); delete st.fim; await mexer(OBR, "limpar");
       delete st.faixa; setTimeout(() => enfileirar({ acao: "faixa" }, true), 6000); // a faixa passa na tela de todos e depois fica em cima da sala
       st.montes.alegacoes = alegacoesDoPonto(n);
-      st.ponto = n; st.nAleg = 0; st.retrucas = 0; st.semRetruca = false; st.ultimaE = null; delete st.usadas; delete st.depo; delete st.truquesMao; st.depos = {};
+      st.ponto = n; st.nAleg = 0; st.retrucas = 0; st.semRetruca = false; st.ultimaE = null; delete st.usadas; delete st.depo; st.depos = {};
       st.cont = { ...(st.cont ?? { placar: 0 }), paciencia: 3, preparo: 3 };  // os dois são por ponto
       trocarProvas(st, n);
       for (const pid of ligados(st)) completar(st, "jogadores", pid);
@@ -379,7 +376,7 @@ async function executar(p, deMestre) {
       const nao = !al ? "O Truque precisa de uma Alegação na mesa." : carta(al).cena ? "No depoimento não entra Truque." : Object.keys(st.mesa).some((id) => carta(id)?.tipo === "truque") ? "Já tem um Truque nesta Alegação." : "";
       if (nao) { avisar(nao, "WARNING", "LOCAL"); return; }
       if (!usarTruque(st, t)) return;
-      st.truquesMao = (st.truquesMao ?? 0) + 1; break;
+      break;
     }
     case "usouAbertura": if (!st.mesa[p.carta]) return; (st.cobs ??= []).push({ carta: p.carta, de: p.por, abertura: true }); break;
     case "figuras": st.semFiguras = !p.mostra; break;

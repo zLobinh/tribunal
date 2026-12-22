@@ -118,16 +118,13 @@ export const CARTAS = [
   c("e11", "escola", "Duas Pokébolas vazias", ["pokemon", "coracao"], "\"Bronzor. Kilowattrel. Quantas Pokébolas vazias bastam pra esta corte?\"", { so: 3, forte: true, regra: "duas", nota: "A nova cobertura precisa de 2 cartas." }),
   c("e18", "escola", "Alfa não é desculpa", ["pokemon", "papel"], "\"Se um alfa é difícil até pra veterano, por que uma novata andava com um?\"", { so: 3 }),
   c("e19", "escola", "Sofrer não é cuidar", ["coracao", "testemunho"], "\"Eu acredito que ela sofre. Mas sofrer depois não é cuidar antes.\"", { so: 3, forte: true, regra: "semEstrela", nota: "A nova cobertura não pode ser com estrela." }),
-  // ---------- Truques do Vulto (5): entram sozinhos junto com uma Alegação (TRUQUE_EM) e valem só nela
+  // ---------- Truques do Vulto (5): o mestre usa pelos botões, 1 por Alegação, e valem só nela
   c("t1", "truque", "O Honchkrow", [], "\"Ele é treinado, Meritíssimo. Não sei o que deu nele.\"", { nota: "O Honchkrow rouba 1 carta da mão de cada jogador." }),
   c("t3", "truque", "E tem mais!", [], "\"Ainda não terminei, colega.\"", { nota: "Nesta Alegação, o Vulto pode retrucar 2 vezes." }),
   c("t4", "truque", "O tempo é curto", [], "\"Meritíssimo, a acusação está enrolando.\"", { nota: "Vocês têm 1 minuto pra cobrir esta Alegação. Passou, o juiz perde 1 de paciência." }),
   c("t5", "truque", "Sente-se, Dr. Miles", [], "\"Quem depõe são eles, não o advogado.\"", { nota: "Nesta Alegação, o Miles não pode usar golpes." }),
   c("t6", "truque", "Sem cochicho", [], "\"Estão combinando respostas, Meritíssimo!\"", { nota: "Nesta Alegação, ninguém combina jogada. Cada um decide sozinho." }),
 ];
-
-// em qual Alegação de cada ponto entra um Truque (o ponto 1 ensina o jogo, então não tem)
-export const TRUQUE_EM = { 2: [2, 3, 5], 3: [1, 4] };
 
 // ---------- as provas que batem de frente em cada Alegação (o ícone serve E o fato responde). As outras até cabem, mas pedem mais lábia.
 // Só serve de aviso: o botão do mestre mostra quantas estão nas mãos. A compra é sorte pura.
