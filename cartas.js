@@ -130,7 +130,7 @@ export const CARTAS = [
 export const TRUQUE_EM = { 2: [2, 3, 5], 3: [1, 4] };
 
 // ---------- as provas que batem de frente em cada Alegação (o ícone serve E o fato responde). As outras até cabem, mas pedem mais lábia.
-// O motor usa pra garantir a abertura do ponto, e o botão do mestre mostra quantas estão nas mãos.
+// Só serve de aviso: o botão do mestre mostra quantas estão nas mãos. A compra é sorte pura.
 export const BATE = {
   p1a: ["j01", "j05", "j08", "j17", "j21", "j22"], p1b: ["j01", "j05", "j11", "j17", "j20", "j21", "m06"],
   p1c: ["j04", "j07", "j08", "j16", "j22", "j23", "j36", "m02"], p1d: ["j01", "j05", "j20", "j21", "j23", "j36", "m06"],
