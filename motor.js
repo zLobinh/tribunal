@@ -1,8 +1,9 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, carta, idMesa, DONO } from "./cartas.js?v=12";
-import { TAG, CANAL, AVISO, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=12";
-import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=12";
+import { CARTAS, ICONES, TRUQUE_EM, carta, idMesa, DONO, testemunha } from "./cartas.js?v=13";
+import { avisoDe } from "./quadro.js?v=13";
+import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE } from "./comum.js?v=13";
+import { ESCALA, CARTA, SALA, TAPETE, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, linhaEm } from "./layout.js?v=13";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -15,9 +16,9 @@ export function estadoNovo(antigo = {}) {
   const maos = { escola: [] };
   for (const pid of Object.keys(antigo.vinc ?? {})) maos[pid] = [];
   return {
-    v: 1, base: antigo.base ?? null, ancora: antigo.ancora ?? null, vinc: antigo.vinc ?? {}, textos: antigo.textos ?? {},
+    v: 1, base: antigo.base ?? BASE, ancora: antigo.ancora ?? null, vinc: antigo.vinc ?? {}, textos: antigo.textos ?? {},
     ponto: 0,
-    montes: { jogadores: embaralhar(ids(["defesa", "ataque"])), arquivo: embaralhar(ids(["arquivo"])), alegacoes: [], escola: embaralhar(ids(["escola"])), truques: ["t2", "t1"], descJ: [], descE: [] },
+    montes: { jogadores: embaralhar(ids(["defesa", "ataque"]).filter((id) => !carta(id).so)), arquivo: embaralhar(ids(["arquivo"])), alegacoes: [], escola: embaralhar(ids(["escola"]).filter((id) => !carta(id).so)), truques: embaralhar(ids(["truque"])), descJ: [], descE: [] },
     maos, mesa: {}, cont: { placar: 0, paciencia: 3, preparo: 0 },
   };
 }
@@ -48,14 +49,139 @@ function tirar(st, id) {
 function descartar(st, id) {
   const k = carta(id); tirar(st, id);
   if (!k || k.tipo === "alegacao" || k.tipo === "mesa") return;          // Alegação derrubada e carta da mesa: saem do jogo
-  if (k.tipo === "truque") st.montes.truques.unshift(id);
+  if (k.tipo === "truque") st.montes.truques.unshift(id);           // vai pro fundo: só repete depois de sair os 5
   else if (k.tipo === "escola") st.montes.descE.push(id);
   else st.montes.descJ.push(id);
+}
+// tamanho da mão, igual pra todos. O jogador repõe quando joga; o Vulto só quando faz uma Alegação nova:
+// retrucar gasta o que ele teria pra responder ao Ataque
+const MAO = 3;
+const doBaralho = (id) => ["defesa", "ataque"].includes(carta(id)?.tipo);
+// carta usada só volta quando o baralho acaba
+function reporBaralho(st, monte) {
+  if (st.montes[monte]?.length) return;
+  const [desc, serve] = monte === "jogadores" ? ["descJ", doBaralho] : monte === "escola" ? ["descE", (id) => carta(id)?.tipo === "escola"] : [];
+  if (!desc) return;
+  st.montes[monte] = embaralhar(st.montes[desc].filter(serve));
+  st.montes[desc] = st.montes[desc].filter((id) => !serve(id));
+}
+const completar = (st, monte, para) => comprar(st, monte, para, Math.max(0, MAO - (st.maos[para]?.length ?? 0)));
+// começo do ponto n: saem as provas exclusivas dos outros pontos (inclusive das mãos) e entram as deste
+function trocarProvas(st, n) {
+  const fica = (id) => !doBaralho(id) || !carta(id).so || carta(id).so === n;
+  for (const dono of Object.keys(st.maos)) st.maos[dono] = st.maos[dono].filter(fica);
+  st.montes.jogadores = st.montes.jogadores.filter(fica);
+  st.montes.descJ = st.montes.descJ.filter((id) => !doBaralho(id) || !carta(id).so); // recomeçou o ponto: as dele voltam pro baralho
+  const onde = new Set([...Object.values(st.montes).flat(), ...Object.values(st.maos).flat(), ...Object.keys(st.mesa)]);
+  const entram = CARTAS.filter((k) => doBaralho(k.id) && (!k.so || k.so === n) && !onde.has(k.id)).map((k) => k.id);
+  st.montes.jogadores = embaralhar([...st.montes.jogadores, ...entram]);
+  // o baralho do Vulto troca do mesmo jeito (o recesso já devolveu o descarte dele)
+  const serve = (id) => carta(id)?.tipo === "escola" && (!carta(id).so || carta(id).so === n);
+  st.maos.escola = (st.maos.escola ?? []).filter(serve);
+  st.montes.escola = embaralhar(CARTAS.map((k) => k.id).filter((id) => serve(id) && !st.maos.escola.includes(id)));
+}
+// ---------- o Vulto joga sozinho
+const verAviso = (id) => { const b = avisoDe(carta(id)?.nome); if (b) avisar(`Só você vê: ${b}`, "INFO", "LOCAL"); };
+const temAlgum = (a, b) => a.some((x) => b.includes(x));
+function perderAlegacao(st) {
+  // o Ataque derruba uma da pilha, nunca o fecho; se só sobrou o fecho, o Vulto não retruca nele
+  const p = st.montes.alegacoes, soltas = p.filter((id) => !carta(id).fecha && !carta(id).chefe);
+  if (soltas.length) { const id = soltas.at(-1); tirar(st, id); return `A escola retira uma Alegação: ${carta(id).nome}.`; }
+  if (p.length) { st.semRetruca = true; return "Só sobrou a última Alegação da escola: nela, o Vulto não vai poder retrucar."; }
+  return "A escola não tem mais Alegações na pilha.";
+}
+function comecarAlegacao(st, id) {
+  st.nAleg = (st.nAleg ?? 0) + 1; st.retrucas = 0;
+  completar(st, "escola", "escola");
+  verAviso(id);
+  if (carta(id).cena) { chamar(st, carta(id).depoe, "vulto"); return; }   // depoimento: quem fala é a testemunha, sem ícone e sem Truque
+  st.ultimaE = carta(id).icones;
+  if (!(TRUQUE_EM[st.ponto] ?? []).includes(st.nAleg)) return;
+  const t = st.montes.truques.pop(); if (!t) return;
+  st.mesa[t] = { face: true, pos: naCena(st.ancora, "truqueNaMesa") };
+  if (t === "t1") for (const pid of Object.keys(st.vinc)) {
+    const m = st.maos[pid] ?? [], leva = m.filter(doBaralho);       // as cartas escritas pelos jogadores ficam
+    if (leva.length) { const c = embaralhar(leva)[0]; m.splice(m.indexOf(c), 1); st.montes.descJ.push(c); }
+  }
+  avisar(`Truque do Vulto: ${carta(t).nome}! ${carta(t).nota}`, "WARNING");
+}
+// ---------- depoimento: a cena é RP; aqui só ficam a chamada, as contas e o resultado
+const alegacaoNaMesa = (st) => Object.keys(st.mesa).find((id) => carta(id)?.tipo === "alegacao");
+function chamar(st, id, lado) {
+  const t = testemunha(id); if (!t) return false;
+  st.depo = { id, lado: lado ?? t.lado, perguntou: [], mentiras: 0 };
+  (st.depos ??= {})[st.depo.lado] = (st.depos[st.depo.lado] ?? 0) + 1;
+  avisar(`${st.depo.lado === "vulto" ? "O Vulto chama" : "Os Rangers chamam"}: ${t.nome}!${t.fala ? ` "${t.fala}"` : ""}`, st.depo.lado === "vulto" ? "WARNING" : "INFO");
+  return true;
+}
+const perderPaciencia = (st) => { st.cont.paciencia = Math.max(0, (st.cont.paciencia ?? 3) - 1); };
+// res: "ajudou" quem chamou | "empate" | "virou" contra quem chamou
+function fecharDepo(st, res) {
+  const d = st.depo; if (!d) return false;
+  const nome = testemunha(d.id).nome, al = alegacaoNaMesa(st), cena = al && carta(al).cena && d.lado === "vulto";
+  st.autos ??= {}; delete st.depo;
+  const cai = () => { if (!al) return ""; delete st.mesa[al]; return ` Cai a Alegação: ${carta(al).nome}.`; };
+  if (d.lado === "rangers") {
+    if (res === "ajudou") avisar(`${nome} ajudou os Rangers!${cai()}`, "SUCCESS");
+    else if (res === "virou") { st.autos.vulto = (st.autos.vulto ?? 0) + 1; avisar(`${nome} virou contra os Rangers. O Vulto guarda essa frase nos autos.`, "WARNING"); }
+    else avisar(`${nome} foi dispensado(a). Nada mudou.`);
+  } else if (res === "virou") {
+    if (cena) avisar(`${nome} se enrolou!${cai()}`, "SUCCESS");
+    else { st.autos.rangers = (st.autos.rangers ?? 0) + 1; avisar(`${nome} virou contra o Vulto! Os Rangers guardam essa frase nos autos.`, "SUCCESS"); }
+  } else if (res === "ajudou") {
+    if (cena) { perderPaciencia(st); cai(); avisar(`${nome} convenceu o juiz. Ele perde 1 de paciência.`, "WARNING"); }
+    else avisar(`${nome} ajudou o Vulto. Esta Alegação não pode mais ser coberta com estrela.`, "WARNING");
+  } else { if (cena) cai(); avisar(`${nome} foi dispensado(a). Nada mudou.`); }
+  return true;
+}
+// as provas que já passaram pela mesa: o PROTESTO pode mostrar qualquer uma delas
+const anexar = (st, id) => { if (["defesa", "arquivo"].includes(carta(id)?.tipo)) { st.provas ??= []; if (!st.provas.includes(id)) st.provas.push(id); } };
+// a cena pode ter sido salva por uma versão antiga: cartas que não existem mais somem
+function tirarVelhas(st) {
+  if (!st?.montes) return;
+  for (const o of [st.montes, st.maos]) for (const k of Object.keys(o)) o[k] = o[k].filter((id) => carta(id));
+  for (const id of Object.keys(st.mesa)) if (!carta(id)) delete st.mesa[id];
+}
+// mestre clica em "O VULTO RESPONDE": Ataque na mesa sem resposta primeiro; senão, retruca a Alegação
+async function vultoResponde(st) {
+  const mao = st.maos.escola ?? [], naMesa = Object.keys(st.mesa), nomes = (ics) => ics.map((i) => ICONES[i].nome).join(" ou ");
+  const melhor = (ics, guardar) => mao.filter((id) => temAlgum(carta(id).icones, ics))
+    .sort((a, b) => (guardar ? 1 : -1) * ((carta(a).forte ? 1 : 0) - (carta(b).forte ? 1 : 0)) || carta(a).icones.length - carta(b).icones.length)[0];
+  const jogar = async (id, alvo) => {
+    mao.splice(mao.indexOf(id), 1);
+    st.mesa[id] = { face: true, alvo, pos: await destino(st, id) };
+    st.ultimaE = carta(id).icones; verAviso(id);
+  };
+  const ataque = naMesa.find((id) => carta(id)?.tipo === "ataque" && !st.mesa[id].respondido);
+  if (ataque) {
+    st.mesa[ataque].respondido = true;
+    const pede = carta(ataque).icones, grupos = pede.includes("ultima") ? [st.ultimaE ?? []] : pede.map((i) => [i]);
+    const usa = [];
+    for (const g of grupos) { const id = mao.filter((x) => !usa.includes(x) && temAlgum(carta(x).icones, g)).sort((a, b) => (carta(a).forte ? 1 : 0) - (carta(b).forte ? 1 : 0) || carta(a).icones.length - carta(b).icones.length)[0]; if (id) usa.push(id); }
+    if (usa.length < grupos.length) { avisar(`O Vulto não tem resposta! ${perderAlegacao(st)}`, "SUCCESS"); return true; }
+    for (const id of usa) await jogar(id, ataque);
+    avisar(`O Vulto responde ao Ataque: ${usa.map((id) => `${carta(id).nome}. ${carta(id).texto}`).join(" ")}`, "WARNING");
+    return true;
+  }
+  const al = naMesa.find((id) => carta(id)?.tipo === "alegacao");
+  if (!al) { avisar("Não tem Alegação nem Ataque na mesa pro Vulto responder.", "WARNING", "LOCAL"); return false; }
+  if (carta(al).cena) { avisar("Aqui quem fala é a testemunha. Use a parte DEPOIMENTO.", "WARNING", "LOCAL"); return false; }
+  const max = st.semRetruca ? 0 : st.mesa.t3 ? 2 : 1;
+  if ((st.retrucas ?? 0) >= max) { avisar(max ? "O Vulto já retrucou nesta Alegação." : "O Vulto não pode retrucar nesta Alegação.", "WARNING", "LOCAL"); return false; }
+  const id = melhor(carta(al).icones, false);
+  if (!id) { avisar("O Vulto não tem como retrucar.", "SUCCESS"); st.retrucas = max; return true; }
+  const comum = carta(id).icones.filter((i) => carta(al).icones.includes(i));
+  await jogar(id, al); st.retrucas = (st.retrucas ?? 0) + 1;
+  avisar(`O Vulto retruca: ${carta(id).nome}! ${carta(id).texto} Cubram de novo com ${nomes(comum)}.${carta(id).nota ? ` ${carta(id).nota}` : ""}`, "WARNING");
+  return true;
 }
 function comprar(st, monte, para, n = 1) {
   st.maos[para] ??= [];
   let pegou = 0;
-  for (let i = 0; i < n && st.montes[monte]?.length; i++) { st.maos[para].push(st.montes[monte].pop()); pegou++; }
+  for (let i = 0; i < n; i++) {
+    reporBaralho(st, monte);
+    if (!st.montes[monte]?.length) break;
+    st.maos[para].push(st.montes[monte].pop()); pegou++; }
   return pegou;
 }
 function alegacoesDoPonto(n, usadas = []) {
@@ -66,14 +192,18 @@ function alegacoesDoPonto(n, usadas = []) {
   const meio = embaralhar(ks.filter((k) => !fim(k) && !k.abre).map((k) => k.id));
   return [...fecho, ...meio, ...abre]; // o fim da lista é o topo
 }
-// entra uma Alegação a mais na pilha: por cima, mas sem tampar a abertura do ponto
+// (só a Inapta usa) entra uma Alegação a mais na pilha: por cima, mas sem tampar a abertura do ponto
 function entrarNaPilha(st, id) {
   const p = st.montes.alegacoes;
   if (carta(p.at(-1))?.abre) p.splice(p.length - 1, 0, id); else p.push(id);
 }
-function recolherMesa(st) {
+// ficam: cartas do Arquivo que continuam na Abertura (null = recolhe tudo, até elas)
+function recolherMesa(st, ficam = null) {
   for (const id of Object.keys(st.mesa)) {
-    const k = carta(id); delete st.mesa[id];
+    const k = carta(id);
+    if (ficam?.has(id)) continue;                                   // ninguém usou ainda
+    delete st.mesa[id];
+    if (ficam && k?.tipo === "arquivo") { anexar(st, id); st.montes.descJ.push(id); continue; }
     if (!k) continue;
     if (k.tipo === "arquivo") st.montes.arquivo.unshift(id);
     else if (k.tipo === "truque") st.montes.truques.unshift(id);
@@ -83,10 +213,10 @@ function recolherMesa(st) {
 }
 function recesso(st) {
   recolherMesa(st);
-  st.montes.jogadores = embaralhar([...st.montes.jogadores, ...st.montes.descJ.filter((id) => ["defesa", "ataque"].includes(carta(id)?.tipo))]);
+  // as provas usadas pelos jogadores ficam no descarte: só voltam se o baralho acabar
   st.montes.arquivo = embaralhar([...st.montes.arquivo, ...st.montes.descJ.filter((id) => carta(id)?.tipo === "arquivo")]);
   st.montes.escola = embaralhar([...st.montes.escola, ...st.montes.descE]);
-  st.montes.descJ = []; st.montes.descE = [];
+  st.montes.descJ = st.montes.descJ.filter((id) => carta(id)?.tipo !== "arquivo"); st.montes.descE = [];
 }
 
 // ---------- os pedidos
@@ -95,11 +225,12 @@ export const CONTADORES = {
   paciencia: { max: 3, r: 20, cor: "#ff5a3c", nome: "Paciência do juiz", ...CONTADORES_SALA.paciencia },
   preparo: { max: 3, r: 20, cor: "#a6d77a", nome: "Preparo", ...CONTADORES_SALA.preparo },
 };
-const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "testemunha", "recesso", "entregarMesa", "vincular", "texto", "inapta", "dar", "base"]);
+const SO_MESTRE = new Set(["contador", "limparMesa", "porAlegacao", "montar", "desmontar", "preparar", "iniciarPonto", "vulto", "perdeAlegacao", "recesso", "entregarMesa", "vincular", "texto", "inapta", "dar", "base", "depor", "perguntou", "protesto", "vultoProtesta", "fecharDepo", "usarAutos"]);
 async function executar(p, deMestre) {
   if (SO_MESTRE.has(p.acao) && !deMestre) return;
   let st = await ler();
   if (!st && p.acao !== "montar" && p.acao !== "base") return;
+  tirarVelhas(st);
   const quem = p.quem, eu = nomeDe(st, quem);
   switch (p.acao) {
     case "base": st = st ?? estadoNovo(); st.base = p.base; break;
@@ -114,20 +245,42 @@ async function executar(p, deMestre) {
     case "texto": if (p.txt?.trim()) st.textos[p.id] = p.txt.trim(); else delete st.textos[p.id]; break;
     case "iniciarPonto": {
       const n = p.n; recesso(st);
-      // a Testemunha surpresa já gastou uma Alegação deste ponto? Ela não volta (recomeçar um ponto anterior libera)
-      st.usadas = (st.usadas ?? []).filter((id) => carta(id)?.ponto <= n);
-      st.montes.alegacoes = alegacoesDoPonto(n, st.usadas);
+      st.montes.alegacoes = alegacoesDoPonto(n);
+      st.ponto = n; st.nAleg = 0; st.retrucas = 0; st.semRetruca = false; st.ultimaE = null; delete st.usadas; delete st.depo; st.depos = {};
       st.cont = { ...(st.cont ?? { placar: 0 }), paciencia: 3, preparo: 3 };  // os dois são por ponto
-      for (const pid of Object.keys(st.vinc)) comprar(st, "jogadores", pid, 3);
-      comprar(st, "escola", "escola", Math.max(0, 3 - (st.maos.escola?.length ?? 0)));
+      trocarProvas(st, n);
+      for (const pid of Object.keys(st.vinc)) completar(st, "jogadores", pid);
+      completar(st, "escola", "escola");
       const ab = st.montes.arquivo.pop();
       if (ab) st.mesa[ab] = { face: true, pos: naCena(st.ancora, "abertura") };
-      st.ponto = n;
-      avisar(`Ponto ${n} começou. Cada um comprou 3 cartas${ab ? `, e o Miles abriu "${carta(ab).nome}"` : ""}.`, "INFO");
+      avisar(`Ponto ${n} começou. ${n > 1 ? "Entraram provas novas, e cada" : "Cada"} um completou 3 cartas${ab ? `, e o Miles abriu "${carta(ab).nome}"` : ""}.`, "INFO");
       break;
     }
-    case "recesso": recesso(st); avisar("Recesso: o descarte voltou pros baralhos."); break;
-    case "limparMesa": recolherMesa(st); break;
+    case "recesso": recesso(st); avisar("Recesso: a mesa foi recolhida."); break;
+    case "limparMesa": {
+      // a posição que vale é a do item na cena: a Abertura arrastada pra Cobertura foi usada
+      const ab = naCena(st.ancora, "abertura"), its = await OBR.scene.items.getItems((i) => i.metadata?.[TAG]?.papel === "carta");
+      recolherMesa(st, new Set(its.filter((i) => carta(i.metadata[TAG].carta)?.tipo === "arquivo" && Math.hypot(i.position.x - ab.x, i.position.y - ab.y) < 80).map((i) => i.metadata[TAG].carta)));
+      break;
+    }
+    case "vulto": if (!(await vultoResponde(st))) return; break;
+    case "perdeAlegacao": avisar(perderAlegacao(st), "SUCCESS"); break;
+    case "depor": if (!chamar(st, p.id, p.lado)) return; break;
+    case "perguntou": { const l = st.depo?.perguntou; if (!l) return; const i = l.indexOf(p.pid); if (i >= 0) l.splice(i, 1); else l.push(p.pid); break; }
+    case "protesto": {
+      if (st.depo?.lado !== "vulto") return;
+      if (!p.certo) { perderPaciencia(st); avisar("PROTESTO negado! A prova não contradiz a frase. O juiz perde 1 de paciência.", "WARNING"); break; }
+      const pede = testemunha(st.depo.id).mentiras ?? 1; st.depo.mentiras++;
+      avisar(`PROTESTO aceito! A mentira caiu.${st.depo.mentiras < pede ? " Mas a testemunha ainda se segura." : ""}`, "SUCCESS");
+      if (st.depo.mentiras >= pede) fecharDepo(st, "virou");
+      break;
+    }
+    case "vultoProtesta": avisar("O Vulto: PROTESTO! A pergunta saiu do assunto. Vocês têm uma frase pra ligar ela ao caso.", "WARNING"); return;
+    case "fecharDepo": if (!fecharDepo(st, p.res)) return; break;
+    case "usarAutos": {
+      if (!st.autos?.[p.lado]) return;
+      st.autos[p.lado]--; avisar(`${p.lado === "vulto" ? "O Vulto usa" : "Os Rangers usam"} a frase que estava nos autos.`, p.lado === "vulto" ? "WARNING" : "SUCCESS"); break;
+    }
     case "contador": {
       const c = CONTADORES[p.grupo]; if (!c) return;
       st.cont ??= { placar: 0, paciencia: 3, preparo: 0 };
@@ -139,18 +292,8 @@ async function executar(p, deMestre) {
       if (carta(p.carta)?.tipo !== "alegacao") return;
       tirar(st, p.carta);
       st.mesa[p.carta] = { face: true, pos: await destino(st, p.carta, "alegacao") };
+      comecarAlegacao(st, p.carta);
       avisar(`A escola alega: ${carta(p.carta).nome}! ${carta(p.carta).texto}`, "WARNING");
-      break;
-    }
-    case "testemunha": {
-      // Truque do Vulto: uma Alegação do meio do próximo ponto (a abertura e o fecho de lá continuam no lugar)
-      if (!st.ponto || st.ponto >= 3) return avisar("Testemunha surpresa: não há próximo ponto, o truque não dispara.", "WARNING", "LOCAL");
-      if ((st.usadas ?? []).some((id) => carta(id)?.ponto === st.ponto + 1)) return avisar("A Testemunha surpresa já entrou neste ponto.", "WARNING", "LOCAL");
-      const meio = CARTAS.filter((k) => k.tipo === "alegacao" && k.ponto === st.ponto + 1 && !k.abre && !k.fecha && !k.chefe && !k.inapta && !st.mesa[k.id]);
-      if (!meio.length) return;
-      const id = embaralhar(meio)[0].id;
-      (st.usadas ??= []).push(id); entrarNaPilha(st, id);
-      avisar("Testemunha surpresa! A escola ganhou mais uma Alegação.", "WARNING");
       break;
     }
     case "inapta": if (!st.montes.alegacoes.includes("p3e") && !st.mesa.p3e) { entrarNaPilha(st, "p3e"); avisar("Entrou uma nova Alegação na pilha.", "WARNING"); } break;
@@ -160,7 +303,7 @@ async function executar(p, deMestre) {
         const ja = Object.values(st.maos).some((m) => m.includes(id)) || st.mesa[id];
         if (!ja) (st.maos[pid] ??= []).push(id);
       }
-      avisar({ eu: "Cada um recebeu a carta Eu vi.", poke: "Cada um recebeu a carta Meu Pokémon estava lá.", ela: "Cada um recebeu a carta Ela mudou." }[p.sub] ?? "Cartas entregues.", "INFO");
+      avisar({ ela: "Cada um recebeu a carta Ela mudou." }[p.sub] ?? "Cartas entregues.", "INFO");
       break;
     }
     case "dar": { const n = comprar(st, p.monte, p.para, p.n ?? 1); if (!n) avisar(`${NOME_MONTE[p.monte]} está vazio.`, "WARNING", "LOCAL"); break; }
@@ -178,6 +321,7 @@ async function executar(p, deMestre) {
       const id = st.montes[p.monte]?.pop(); if (!id) return avisar(`${NOME_MONTE[p.monte]} está vazio.`, "WARNING");
       const slot = p.monte === "arquivo" ? "abertura" : null;
       st.mesa[id] = { face: true, pos: await destino(st, id, slot) };
+      if (carta(id).tipo === "alegacao") comecarAlegacao(st, id);
       if (carta(id).tipo === "alegacao") avisar(`A escola alega: ${carta(id).nome}! ${carta(id).texto}`, "WARNING");
       break;
     }
@@ -194,9 +338,10 @@ async function executar(p, deMestre) {
       }
       mao.splice(mao.indexOf(p.carta), 1);
       st.mesa[p.carta] = { face: p.face !== false, pos: onde ?? await destino(st, p.carta, p.slot) };
-      const k = carta(p.carta);
+      const k = carta(p.carta); if (p.face !== false) anexar(st, p.carta);
+      if (k.tipo === "escola") st.ultimaE = k.icones;
       avisar(`${nomeDe(st, de)} jogou: ${p.face === false ? "uma carta virada" : k.nome}`, de === "escola" ? "WARNING" : "SUCCESS");
-      if (p.comprar !== false) comprar(st, de === "escola" ? "escola" : "jogadores", de, 1);
+      if (p.comprar !== false && de !== "escola" && mao.length < MAO) comprar(st, "jogadores", de, 1);
       break;
     }
     case "passar": {
@@ -216,6 +361,7 @@ async function executar(p, deMestre) {
       const id = st.montes[p.monte]?.pop(); if (!id) break;
       const aberta = ["alegacoes", "arquivo", "descJ", "descE"].includes(p.monte);
       st.mesa[id] = { face: aberta, pos: p.pos };
+      if (carta(id)?.tipo === "alegacao") comecarAlegacao(st, id);
       if (carta(id)?.tipo === "alegacao") avisar(`A escola alega: ${carta(id).nome}! ${carta(id).texto}`, "WARNING");
       break;
     }
@@ -271,6 +417,12 @@ async function sincronizarUmaVez(st) {
   for (const [id, W, H, dy] of [["sala", SALA.W, SALA.H, 0], ["tapete", TAPETE.W, TAPETE.H, TAPETE.dy]]) {
     const ja = por((m) => m.papel === "fundo" && m.id === id)[0], url = `${st.base}${id}.webp`, pos = { x: A.x, y: A.y + dy * ESCALA };
     if (!ja) novos.push(await imagem(url, W * 2, H * 2, W * ESCALA, { pos, offset: { x: 0, y: 0 }, layer: "MAP", locked: true, nome: id === "sala" ? "Tribunal: sala" : "Tribunal: tapete", meta: meta({ papel: "fundo", id }), z: -1 }));
+    else if (ja.image.url !== url || ja.position.x !== pos.x || ja.position.y !== pos.y) muda.set(ja.id, { url, pos });
+  }
+  // quadros de regras, à esquerda
+  for (const [id, { dx, dy }] of Object.entries(GUIAS)) {
+    const ja = por((m) => m.papel === "fundo" && m.id === id)[0], url = `${st.base}${id}.webp`, pos = { x: A.x + dx * ESCALA, y: A.y + dy * ESCALA };
+    if (!ja) novos.push(await imagem(url, GUIA.W * 2, GUIA.H * 2, GUIA.W * ESCALA, { pos, offset: { x: 0, y: 0 }, layer: "MAP", locked: true, nome: "Tribunal: regras", meta: meta({ papel: "fundo", id }), z: -1 }));
     else if (ja.image.url !== url || ja.position.x !== pos.x || ja.position.y !== pos.y) muda.set(ja.id, { url, pos });
   }
   // montes
@@ -401,7 +553,7 @@ export async function iniciar(_OBR, _SDK) {
   });
   OBR.scene.items.onChange((its) => { fila = fila.then(() => aoMudarItens(its)).catch((e) => console.error("[tribunal] encaixe", e)); });
   // a sala pode abrir sem cena, ou a cena pode demorar: só lê quando ela estiver pronta
-  const comecar = () => { fila = fila.then(async () => { if (!(await OBR.scene.isReady())) return; const st = await ler(); if (st) await sincronizar(st); }).catch((e) => console.error("[tribunal] início", e)); };
+  const comecar = () => { fila = fila.then(async () => { if (!(await OBR.scene.isReady())) return; const st = await ler(); if (!st) return; if (st.base !== BASE) { st.base = BASE; tirarVelhas(st); await OBR.scene.setMetadata({ [TAG]: st }); } await sincronizar(st); }).catch((e) => console.error("[tribunal] início", e)); };
   OBR.scene.onReadyChange((pronta) => { ultimaPos.clear(); if (pronta) comecar(); });
   comecar();
 }

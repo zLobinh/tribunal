@@ -13,6 +13,7 @@ export const MESA_SLOTS = {
   arquivo: { x: 125, y: 230 }, abertura: { x: 305, y: 230 },
   jogadores: { x: 125, y: 480 }, descJ: { x: 305, y: 480 },
   ataque: { x: 533, y: 230 }, alegacao: { x: 780, y: 236 }, retruca: { x: 1027, y: 230 },
+  truqueNaMesa: { x: 1070, y: 480 },   // o Truque que entrou com a Alegação
   cob1: { x: 680, y: 480 }, cob2: { x: 880, y: 480 },
   alegacoes: { x: 1241, y: 230 }, truques: { x: 1431, y: 230 },
   escola: { x: 1241, y: 480 }, descE: { x: 1431, y: 480 },
@@ -33,6 +34,15 @@ export function linhaEm(ancora, p, n) {
   for (let i = 0; i < n; i++) { const B = bandeja(ancora, i); if (p.y < B.y + B.h + 20) return i; }
   return n - 1;
 }
+
+// os quadros de regras, todos à esquerda (dx: distância do canto esquerdo do tapete; dy: do topo da sala)
+export const GUIA = { W: 520, H: 650 };
+export const GUIAS = {
+  "guia-rodada": { dx: -(GUIA.W + 20), dy: TAPETE.dy }, "guia-casas": { dx: -2 * (GUIA.W + 20), dy: TAPETE.dy },
+  "guia-depoimento": { dx: -(GUIA.W + 20), dy: 0 }, "guia-pokemon": { dx: -2 * (GUIA.W + 20), dy: 0 },
+};
+// o quadro do mestre, à direita (quadro.js): só ele vê
+export const QUADRO = { W: 1000, H: TAPETE.dy + TAPETE.H, dx: TAPETE.W + 20 };
 
 // posição na cena de uma casa do tapete
 export const naCena = (ancora, slot) => ({ x: ancora.x + MESA_SLOTS[slot].x * ESCALA, y: ancora.y + (TAPETE.dy + MESA_SLOTS[slot].y) * ESCALA });

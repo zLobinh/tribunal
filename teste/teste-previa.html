@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222;color:#f4ead2;font:700 26px Georgia"><div id="z" style="padding:16px"></div><script type="module">
+// prévia das cartas: ?q=vulto mostra só o lado do Vulto; sem nada, os quadros e o baralho dos jogadores
+const A=await import("/arte.js?v=13"); const {CARTAS}=await import("/cartas.js?v=13"); await A.fontes();
+const z=document.getElementById("z"), vulto=new URLSearchParams(location.search).get("q")==="vulto";
+const tit=(t)=>{const d=document.createElement("div");d.textContent=t;d.style.margin="22px 4px 8px";z.append(d)};
+const add=async(svg,w,h,e)=>{const b=await A.renderizar(svg,w,h,e);const i=new Image();i.src=URL.createObjectURL(b);i.style.margin="4px";await i.decode();z.append(i)};
+const grupo=async(t,ks)=>{tit(`${t} (${ks.length})`);for(const k of ks)await add(await A.frente(k),300,420,.72)};
+const de=(...t)=>CARTAS.filter(k=>t.includes(k.tipo));
+if(vulto){
+  for(const [n,t] of [[1,"Alegações do Ponto 1"],[2,"Alegações do Ponto 2"],[3,"Alegações do Ponto 3"]])await grupo(t,de("alegacao").filter(k=>k.ponto===n));
+  for(const [n,t] of [[0,"Retrucas dos 3 pontos"],[1,"Retrucas do Ponto 1"],[2,"Retrucas do Ponto 2"],[3,"Retrucas do Ponto 3"]])await grupo(t,de("escola").filter(k=>(k.so??0)===n));
+  await grupo("Truques do Vulto",de("truque"));
+}else{
+  tit("Quadros do lado do tapete"); for(const g of ["guia-rodada","guia-casas","guia-depoimento","guia-pokemon"])await add(await A.guia(g),520,650,1.4);
+  for(const [n,t] of [[0,"Valem nos 3 pontos"],[1,"Só no Ponto 1"],[2,"Só no Ponto 2"],[3,"Só no Ponto 3"]])await grupo(t,de("defesa","ataque").filter(k=>(k.so??0)===n));
+}
+document.title="pronto";
+</script>

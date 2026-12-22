@@ -1,9 +1,9 @@
 // Tribunal: gera as artes (cartas, versos, tapete e sala) como SVG -> webp e envia pro GitHub.
 // Roda no navegador do mestre, pela ponte (precisa da chave do GitHub salva no Claude Bridge).
-import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=12";
-import { MESA_SLOTS, SALA, TAPETE, CONTADORES_SALA, BANDEJA } from "./layout.js?v=12";
+import { CARTAS, ICONES, MESA, PERSONAGENS } from "./cartas.js?v=13";
+import { MESA_SLOTS, SALA, TAPETE, CONTADORES_SALA, BANDEJA, GUIA } from "./layout.js?v=13";
 const BANDEJA_ARTE = { W: TAPETE.W, H: BANDEJA.h };
-import { bandejaId } from "./comum.js?v=12";
+import { bandejaId } from "./comum.js?v=13";
 
 const FONTES_Q = "family=Cinzel:wght@600;800&family=Teko:wght@600&family=Lora:ital,wght@0,500;0,700;1,500&family=Playfair+Display:ital,wght@1,800&family=Caveat:wght@600&family=Bangers";
 let CSS_FONTES = null;
@@ -67,7 +67,7 @@ const ESTILO = {
   ataque: { borda: "#4f7a33", f1: "#7a1f12", f2: "#c4461b", tt: "#fff1de", med: "#7a1f12", mi: "#ffe2b8", pe: "#2f4a1c", pt: "#f4ead2", rot: "ATAQUE" },
   arquivo: { borda: "#d9b45a", f1: "#121a3d", f2: "#2a3b80", tt: "#f6df96", med: "#1b2a5c", mi: "#f6df96", pe: "#d9b45a", pt: "#121a3d", rot: "ARQUIVO DO MILES" },
   alegacao: { borda: "#c9601a", f1: "#6b2a7a", f2: "#e2731f", tt: "#ffffff", med: "#b3201d", mi: "#ffffff", pe: "#b3201d", pt: "#ffffff", rot: "ALEGAÇÃO" },
-  escola: { borda: "#e2731f", f1: "#4a2361", f2: "#7a3a8f", tt: "#ffe9cf", med: "#4a2361", mi: "#ffb257", pe: "#4a2361", pt: "#ffe9cf", rot: "DEFESA DA ESCOLA" },
+  escola: { borda: "#e2731f", f1: "#4a2361", f2: "#7a3a8f", tt: "#ffe9cf", med: "#4a2361", mi: "#ffb257", pe: "#4a2361", pt: "#ffe9cf", rot: "RETRUCA" },
   truque: { borda: "#6b5a8a", f1: "#111017", f2: "#2a2440", tt: "#c9b6ee", med: "#111017", mi: "#c9b6ee", pe: "#2a2440", pt: "#c9b6ee", rot: "TRUQUE DO VULTO" },
 };
 
@@ -93,14 +93,19 @@ async function frente(k) {
     ls.forEach((l, i) => extras.push(`<text x="24" y="${yExtra + 8 + i * 24}" font-family="Lora" font-weight="700" font-size="19" fill="#b3201d">${esc(l)}</text>`));
     yExtra += ls.length * 24 + 14;
   }
-  if (k.nota) {
-    const ls = quebrar(k.nota, "500 18px Lora", 252);
-    ls.forEach((l, i) => extras.push(`<text x="24" y="${yExtra + 8 + i * 23}" font-family="Lora" font-weight="500" font-size="18" fill="${escuro ? "#a99bc7" : "#6b5a3a"}">${esc(l)}</text>`));
+  const nota = k.nota ?? (k.tipo === "ataque" ? `A escola responde com ${k.icones.length > 1 ? "estes ícones" : "este ícone"} ou perde uma Alegação.` : null);
+  if (nota) {
+    const ls = quebrar(nota, "500 18px Lora", 252);
+    ls.forEach((l, i) => extras.push(`<text x="24" y="${yExtra + 8 + i * 23}" font-family="Lora" font-weight="500" font-size="18" fill="${escuro ? "#ffd98a" : k.forte || k.cena ? "#b3201d" : "#6b5a3a"}">${esc(l)}</text>`));
+    yExtra += ls.length * 23 + 12;
   }
-  const carimbo = k.tipo === "alegacao" ? `<g transform="translate(150 ${Math.min(338, Math.max(318, yExtra + 22))}) rotate(-12)" opacity=".8"><rect x="-96" y="-24" width="192" height="44" rx="6" fill="none" stroke="#c4161c" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="27" letter-spacing="3" fill="#c4161c">${k.chefe ? "CHEFÃO" : "ALEGAÇÃO"}</text></g>` : "";
+  const carimbo = k.tipo === "alegacao" && yExtra < 312 ? `<g transform="translate(150 ${Math.min(338, Math.max(318, yExtra + 22))}) rotate(-12)" opacity=".8"><rect x="-96" y="-24" width="192" height="44" rx="6" fill="none" stroke="#c4161c" stroke-width="4"/><text x="0" y="10" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="27" letter-spacing="3" fill="#c4161c">${k.chefe ? "CHEFÃO" : "ALEGAÇÃO"}</text></g>` : "";
   let rot = E.rot;
-  if (k.tipo === "alegacao") rot = `PONTO ${k.ponto}${k.pesada ? " · PESADA" : ""}`;
+  if (k.tipo === "alegacao") rot = `PONTO ${k.ponto}${k.cena ? " · CENA" : k.pesada ? " · PESADA" : ""}`;
   else if (k.tipo === "ataque") rot = k.pesada ? "ATAQUE · PESADO" : "ATAQUE";
+  else if (k.forte) rot = "RETRUCA FORTE";
+  if (k.so) rot = k.pesada ? `ATAQUE PESADO · PONTO ${k.so}` : `${rot} · PONTO ${k.so}`;
+  const rotTam = rot.length > 17 ? [24, 2] : [30, rot.length > 14 ? 2.5 : 4];
   const fundo = escuro
     ? `<rect width="${W}" height="${H}" fill="#111017"/><rect width="${W}" height="${H}" fill="url(#penas)"/>`
     : `<rect width="${W}" height="${H}" fill="#f3e9cf"/><rect width="${W}" height="${H}" fill="url(#guil)"/>`;
@@ -110,7 +115,7 @@ async function frente(k) {
     ${titulo.map((l, i) => `<text x="20" y="${38 + i * 29}" font-family="Lora" font-weight="700" font-size="25" fill="${E.tt}">${esc(l)}</text>`).join("")}
     ${tx.join("")}${extras.join("")}${carimbo}
     <rect y="${H - 46}" width="${W}" height="46" fill="${E.pe}"/><rect y="${H - 46}" width="${W}" height="46" fill="url(#riscas)"/>
-    <text x="${W / 2}" y="${H - 14}" text-anchor="middle" font-family="Teko" font-weight="600" font-size="30" letter-spacing="4" fill="${E.pt}">${rot}</text>
+    <text x="${W / 2}" y="${H - 14}" text-anchor="middle" font-family="Teko" font-weight="600" font-size="${rotTam[0]}" letter-spacing="${rotTam[1]}" fill="${E.pt}">${rot}</text>
     ${meds.join("")}</g>
     <rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="19" fill="none" stroke="${E.borda}" stroke-width="10"/>`;
   const defs = `${GUILL}${SOMBRA}${penas}<linearGradient id="topo" x1="0" x2="1"><stop offset="0" stop-color="${E.f1}"/><stop offset="1" stop-color="${E.f2}"/></linearGradient>
@@ -237,6 +242,67 @@ async function tapete() {
   return doc(W, H, corpo, defs);
 }
 
+// ---------- quadros de regras (à esquerda do tapete). Só o básico: o resto aparece durante o julgamento
+// e os golpes do Miles ficam de fora de propósito, porque aparecem durante o julgamento.
+const REGRAS = {
+  "guia-rodada": { titulo: "A Rodada", cor: "laranja", linhas: [
+    ["1", "#ff9a8a", "A ESCOLA ACUSA", "O Vulto põe uma Alegação na mesa. Respondam aos ícones dela."],
+    ["2", "#bfe3a3", "VOCÊS COBREM", "Joguem uma Prova do mesmo ícone e digam por que ela derruba a acusação. Dois ícones pedem duas cartas."],
+    ["3", "#ffc58a", "A ESCOLA RETRUCA", "Uma vez por Alegação, ela pode responder com o mesmo ícone. Aí vocês cobrem de novo."],
+    ["4", "#bfe3a3", "VOCÊS ATACAM", "Joguem um Ataque. Sem o ícone que ele pede, a escola perde uma Alegação."],
+    ["!", "#ff5a3c", "NINGUÉM RESPONDEU?", "O juiz perde 1 de paciência. Se ela zerar, o ponto é da escola. Se as Alegações acabarem, é de vocês."],
+  ], pe: ["CADA UM JOGA 1 CARTA POR RODADA", "Só repete se ninguém mais tiver o ícone."] },
+  "guia-casas": { titulo: "As Casas", cor: "azul", linhas: [
+    ["game-icons:stamper", "#ff9a8a", "ALEGAÇÃO", "A acusação que está em julgamento agora."],
+    ["game-icons:scroll-unfurled", "#bfe3a3", "COBERTURA", "As Provas de vocês contra a Alegação."],
+    ["game-icons:raven", "#ffc58a", "RETRUCA", "A resposta da escola, à cobertura ou ao Ataque de vocês."],
+    ["game-icons:magnifying-glass", "#bfe3a3", "ATAQUE", "A cobrança de vocês: a escola prova ou perde uma Alegação."],
+    ["game-icons:open-folder", "#f6df96", "ABERTURA E ARQUIVO", "Provas do Miles. A que está na Abertura, qualquer um de vocês pode usar."],
+    ["game-icons:oak-leaf", "#bfe3a3", "BARALHO", "Jogou, volta a ter 3 cartas. As que dizem PONTO 1, 2 ou 3 no rodapé saem quando ele acaba."],
+  ], pe: ["DOIS ÍCONES COM OU: VALE UM DELES", "A estrela vale qualquer ícone."] },
+  "guia-depoimento": { titulo: "Depoimentos", cor: "verde", linhas: [
+    ["1", "#f6df96", "CHAMEM", "Cada lado chama 1 testemunha por ponto. As cartas param enquanto ela fala."],
+    ["2", "#bfe3a3", "PRESSIONEM", "Cada um faz 1 pergunta e pode insistir em cima da resposta. Não custa nada."],
+    ["!", "#ff9a8a", "PROTESTO!", "A testemunha da escola mentiu? Apontem a frase e mostrem a prova: da mão, da Abertura ou já usada. Se ela não contradiz, o juiz perde 1 de paciência."],
+    ["game-icons:raven", "#ffc58a", "O VULTO PROTESTA", "Se a pergunta fugir do assunto, vocês têm uma frase pra ligar ela ao caso."],
+    ["3", "#bfe3a3", "NO FIM", "Se ajudou quem chamou, pesa na Alegação. Se virou contra, o outro lado guarda a frase e usa 1 vez, como carta de qualquer ícone."],
+  ], pe: ["ALEGAÇÃO SEM ÍCONE É DEPOIMENTO", "Cai se a testemunha se enrolar."] },
+  "guia-pokemon": { titulo: "Pokémon Depõe", cor: "azul", linhas: [
+    ["game-icons:paw-print", "#f6df96", "CHAMEM UM POKÉMON", "Ele conta como a testemunha de vocês naquele ponto."],
+    ["game-icons:talk", "#bfe3a3", "O LUCARIO TRADUZ", "Quem chamou vira uma personalidade do Lucario intérprete. Invente a voz, o tique e o nome."],
+    ["1", "#bfe3a3", "SÓ O LUCARIO PERGUNTA", "O Pokémon não ouve mais ninguém, nem o grupo, nem o Vulto."],
+    ["2", "#ffc58a", "SEJA NEUTRO", "Pra cada pergunta que ajuda vocês, faça uma que a escola faria."],
+    ["!", "#ff5a3c", "NÃO APELE", "Se puxar demais pro lado de vocês, o Lucario avisa. Uma vez."],
+  ], pe: ["O POKÉMON NÃO MENTE", "Ele conta o que viu e o que sentiu."] },
+};
+async function guia(id) {
+  const { W, H } = GUIA, R = REGRAS[id], topo = 78, base = H - 84;
+  const linhas = [], medidas = R.linhas.map((l) => 24 + quebrar(l[3], "500 19px Lora", W - 138).length * 22);
+  const folga = (base - topo - medidas.reduce((a, b) => a + b, 0)) / medidas.length; // cada linha ocupa o que o texto pede
+  let y = topo;
+  for (const [i, [ic, cor, tit, txt]] of R.linhas.entries()) {
+    const passo = medidas[i] + folga, cy = y + passo / 2 - 2, ls = quebrar(txt, "500 19px Lora", W - 138), alt = 24 + ls.length * 22, y0 = cy - alt / 2 + 19;
+    const marca = ic.length === 1
+      ? `<text x="62" y="${cy + 13}" text-anchor="middle" font-family="Teko" font-weight="600" font-size="40" fill="${cor}">${ic}</text>`
+      : `<image href="${await icone(ic, cor)}" x="44" y="${cy - 18}" width="36" height="36"/>`;
+    linhas.push(`<circle cx="62" cy="${cy}" r="28" fill="#0b1330" stroke="${cor}" stroke-width="3"/>${marca}
+      <text x="106" y="${y0}" font-family="Teko" font-weight="600" font-size="27" letter-spacing="2" fill="${cor}">${esc(tit)}</text>
+      ${ls.map((l, j) => `<text x="106" y="${y0 + 22 + j * 22}" font-family="Lora" font-weight="500" font-size="19" fill="#f4ead2">${esc(l)}</text>`).join("")}
+      ${i ? `<path d="M36 ${y - 1} H${W - 36}" stroke="#f6df96" stroke-opacity=".18" stroke-width="1.5"/>` : ""}`);
+    y += passo;
+  }
+  const corpo = `<rect width="${W}" height="${H}" rx="24" fill="#0b1330"/>
+    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="url(#reg)"/>
+    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="#0b1330" fill-opacity=".62"/>
+    <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="16" fill="none" stroke="url(#ouro)" stroke-width="6"/>
+    ${linhas.join("")}
+    <rect x="30" y="${base + 6}" width="${W - 60}" height="54" rx="10" fill="#d9b45a"/>
+    <text x="${W / 2}" y="${base + 30}" text-anchor="middle" font-family="Teko" font-weight="600" font-size="24" letter-spacing="1.5" fill="#121a3d">${esc(R.pe[0])}</text>
+    <text x="${W / 2}" y="${base + 51}" text-anchor="middle" font-family="Lora" font-weight="700" font-size="17" fill="#121a3d">${esc(R.pe[1])}</text>
+    ${faixa(W / 2, 46, R.titulo, R.cor, 28)}`;
+  return doc(W, H, corpo, `${OURO}${SOMBRA}<pattern id="reg" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="28" height="28" fill="#16245a"/><rect width="13" height="28" fill="#1b2c6b"/></pattern>`);
+}
+
 // ---------- bandeja da mão (embaixo do tapete; uma por dono, com o nome na faixa)
 async function bandeja(dono) {
   const { W, h: H } = { W: BANDEJA_ARTE.W, h: BANDEJA_ARTE.H };
@@ -293,6 +359,7 @@ export async function gerarTudo({ enviar = true, pasta = "tribunal/v1", soIds = 
   for (const s of Object.keys(MESA)) lista.push({ id: `mesa-${s}`, svg: () => frenteMesa(s), w: 300, h: 420 });
   for (const v of ["rangers", "arquivo", "alegacoes", "naranja", "truques"]) lista.push({ id: `verso-${v}`, svg: () => verso(v), w: 300, h: 420 });
   lista.push({ id: "tapete", svg: tapete, w: TAPETE.W, h: TAPETE.H });
+  for (const g of Object.keys(REGRAS)) lista.push({ id: g, svg: () => guia(g), w: GUIA.W, h: GUIA.H });
   lista.push({ id: "sala", svg: sala, w: SALA.W, h: SALA.H });
   for (const g of Object.keys(PIP_COR)) lista.push({ id: `pip-${g}`, svg: async () => pip(g), w: 64, h: 64 });
   for (const d of BANDEJA_DONOS()) lista.push({ id: bandejaId(d), svg: () => bandeja(d), w: BANDEJA_ARTE.W, h: BANDEJA_ARTE.H });
@@ -307,4 +374,4 @@ export async function gerarTudo({ enviar = true, pasta = "tribunal/v1", soIds = 
   const up = await enviarParalelo(arquivos, "Tribunal: artes");
   return { commit: up.commit, base: up.files[0].url.replace(/[^/]+$/, ""), n: arquivos.length };
 }
-export { frente, frenteMesa, verso, tapete, sala, bandeja };
+export { guia, frente, frenteMesa, verso, tapete, sala, bandeja };

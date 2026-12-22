@@ -29,8 +29,15 @@
     <p>1. A escola alega uma desculpa: derrube com uma Prova do mesmo ícone e diga por que ela prova o contrário.</p>
     <p>2. Na vez de vocês, joguem um Ataque. A escola precisa se defender com o ícone que ele pede.</p>
     <p>3. Se ninguém responder, o juiz perde a paciência com quem ficou calado.</p>
-    <p class="peq">Sua mão fica embaixo do tapete, e só você vê as suas cartas. Arraste uma carta da mão pra mesa pra jogar, ou da mesa até a mão pra pegar de volta. Botão direito numa carta: ampliar ou descartar.</p>
+    <p>4. Cada um joga 1 carta por rodada. Só repete se ninguém mais tiver o ícone.</p>
+    <p class="peq">Os quadros à esquerda explicam a rodada, as casas e os depoimentos. Sua mão fica embaixo do tapete, e só você vê as suas cartas. Arraste uma carta da mão pra mesa pra jogar, ou da mesa até a mão pra pegar de volta. Botão direito numa carta: ampliar ou descartar.</p>
   </section>
+  <section><h2>DEPOIMENTO</h2>
+    <p style="margin:0"><b>Pressionar:</b> cada um tem 1 pergunta por testemunha, e pode insistir em cima da resposta. Não custa nada.</p>
+    <p style="margin:6px 0 0"><b>PROTESTO:</b> se uma testemunha da escola mentir, grite, aponte a frase e mostre a prova: da mão, da Abertura ou dos autos. Se a prova não contradiz, o juiz perde 1 de paciência.</p>
+    <p style="margin:6px 0 0"><b>Pokémon:</b> dá pra chamar um. Quem chama vira o Lucario intérprete, só ele pergunta, e o Pokémon não mente.</p>
+  </section>
+  <section><h2>NOS AUTOS</h2><div class="peq">As provas que já foram usadas. Valem pra um PROTESTO.</div><div id="autosJog"></div></section>
 </div>
 <div id="gm" hidden>
   <section><h2>MESA</h2>
@@ -39,61 +46,142 @@
     <div id="info"></div>
     <div id="perm" class="peq" style="color:#ff8a7a" hidden>Os jogadores não têm permissão de mover Props nesta sala, então podem não conseguir arrastar as cartas. Libere nas permissões da sala do Owlbear.</div>
   </section>
+  <section><h2>QUADRO DO MESTRE</h2>
+    <div class="peq">Fica à direita do tapete, e só você vê. Mostra a cola do ponto e, quando alguém depõe, a ficha da testemunha. Escolha o arquivo <b>Tribunal - Testemunhas.md</b> do seu vault. O texto fica guardado só neste navegador, então carregue de novo quando mudar o arquivo.</div>
+    <div class="linha"><input type="file" id="qArq" accept=".md,.txt" style="flex:1;min-width:0"></div>
+    <details class="peq"><summary>ou cole o texto aqui</summary><textarea id="qTxt"></textarea></details>
+    <div class="peq" id="qInfo"></div>
+    <div class="linha"><label>Mostrar</label><select id="qVer" style="flex:1"></select></div>
+  </section>
   <section><h2>ROTEIRO</h2>
-    <p class="peq" style="margin:0"><b>Antes:</b> ligue cada jogador ao personagem e escreva as cartas da mesa (lá embaixo).</p>
+    <p class="peq" style="margin:0"><b>Antes:</b> ligue cada jogador ao personagem e escreva as cartas "Ela mudou" (lá embaixo).</p>
     <p class="peq" style="margin:6px 0 0"><b>A abertura do julgamento</b> (ainda sem cartas)<br>
-      1. <b>Pregão.</b> O juiz bate o martelo: "Todos de pé." Apresenta os autores, os Rangers, com o Dr. Miles Veríssimo, e a ré, a Academia Naranja, com o Dr. Vicente Vulto.<br>
+      1. <b>Pregão.</b> O juiz bate o martelo: "Todos de pé." Apresenta os autores, os Rangers, com o Dr. Miles Veríssimo, e a ré, a Academia Naranja, com o Dr. Vicente Vulto, advogado da Liga. O Clavell é cliente dele.<br>
       2. <b>A acusação.</b> O Miles lê as 3 questões: houve negligência, quem matou o Bronzor e a licença da Lyra.<br>
-      3. <b>A contestação.</b> O Vulto, sorrindo: "Uma placa que faltou, uma caverna fora dos nossos muros, e uma aluna que nunca deveria ter recebido licença. A verdadeira responsável está sentada na mesa da acusação."<br>
+      3. <b>A contestação.</b> O Vulto, sorrindo: "Uma descida que a escola fechou, uma caverna fora dos nossos muros, e uma aluna que nunca deveria ter recebido licença. A verdadeira responsável está sentada na mesa da acusação."<br>
       4. <b>O rito.</b> O juiz: "Para cada alegação da defesa, a acusação apresenta prova da mesma natureza. Quem silenciar esgota a paciência desta corte."<br>
       5. <b>Questão um.</b> "Houve negligência?" Clique em INICIAR PONTO 1: o Miles distribui as provas (todo mundo compra 3) e anexa a primeira aos autos (a Abertura).</p>
     <p class="peq" style="margin:6px 0 0"><b>Cada ponto</b><br>
       6. Os Rangers falam primeiro. O Vulto responde: o ponto sempre começa pela Alegação de abertura, e depois você escolhe entre as 3 de cima.<br>
       7. Os jogadores arrastam as cartas da mão (embaixo do tapete) pra mesa. A mão da escola é a primeira bandeja; as dos jogadores ficam logo abaixo dela.<br>
-      8. Marque placar, paciência e Preparo (os dois últimos voltam pra 3 a cada ponto). Quando a paciência chegar a 1, a partir do ponto 2, use TESTEMUNHA SURPRESA. No fim, o juiz decide a questão e bate o martelo. "Recesso." Depois, anuncie a próxima questão ("Questão dois: quem matou o Bronzor?") e inicie o ponto.</p>
+      8. Marque placar, paciência e Preparo (os dois últimos voltam pra 3 a cada ponto). Os Truques do Vulto entram sozinhos nos pontos 2 e 3, junto com a Alegação. No fim, o juiz decide a questão e bate o martelo. "Recesso." Depois, anuncie a próxima questão ("Questão dois: a Academia responde pela morte do Bronzor?") e inicie o ponto.</p>
     <p class="peq" style="margin:6px 0 0">No tapete: arraste um monte pra puxar a carta de cima. Arraste uma carta pra uma casa que ela encaixa, ou pro descarte. Botão direito numa carta: virar, pegar, descartar. Botão direito numa bolinha da sala: marcar.</p>
   </section>
   <section><h2>PLACAR E PACIÊNCIA</h2><div id="conts"></div></section>
   <section><h2>QUEM É QUEM</h2><div id="vinc"></div><div class="peq">Ligue cada jogador da sala ao personagem dele. A mão é de quem está ligado.</div></section>
   <section><h2>A PARTIDA</h2>
     <div class="linha"><button class="verde" data-p="1">INICIAR PONTO 1</button><button class="verde" data-p="2">PONTO 2</button><button class="verde" data-p="3">PONTO 3</button></div>
-    <div class="peq">Iniciar um ponto: recolhe a mesa, devolve os descartes, monta a pilha de Alegações, cada jogador compra 3, a escola completa 3, o Miles abre 1 carta do Arquivo, e a paciência e o Preparo voltam pra 3.</div>
+    <div class="peq">Iniciar um ponto: recolhe a mesa, tira as provas exclusivas do ponto anterior (até das mãos), põe as novas, monta a pilha de Alegações, cada jogador completa 3 cartas, o Vulto completa a dele, o Miles abre 1 carta do Arquivo, e a paciência e o Preparo voltam pra 3.</div>
     <div class="linha"><button id="bLimpar">LIMPAR A MESA</button><button id="bRecesso">RECESSO</button></div>
-    <div class="peq">Limpar: as cartas da mesa vão pros descartes. Recesso: limpa e devolve os descartes pros baralhos.</div>
+    <div class="peq">Limpar: as cartas da mesa vão pros descartes, no fim da rodada. A Abertura fica, se ninguém usou. Recesso: limpa e devolve os descartes da escola e do Arquivo. As provas usadas dos jogadores só voltam se o baralho deles acabar.</div>
     <div class="linha"><button id="bPreparar">ZERAR TUDO</button><span class="peq">(2 cliques: esvazia mãos e mesa, reembaralha, zera o placar)</span></div>
   </section>
   <section><h2>O VULTO SE DEFENDE</h2>
-    <div class="peq">Cada ponto começa pela Alegação de abertura, sempre a mesma. Depois aparecem as 3 de cima: escolha a que responde ao que os Rangers acabaram de provar. O fecho (Clavell, Esconderam o caso, O Kilowattrel) só aparece quando for a última.</div>
+    <div class="peq">Cada ponto começa pela Alegação de abertura, sempre a mesma. Depois aparecem as 3 de cima: escolha a que responde ao que os Rangers acabaram de provar. O fecho (Clavell, A escola não sabia, O Kilowattrel) só aparece quando for a última.</div>
     <div id="opcoes"></div>
-    <div class="linha"><button id="bTest" title="Põe na pilha uma Alegação do meio do próximo ponto. Não dispara no ponto 3.">TESTEMUNHA SURPRESA</button></div>
+    <div class="linha"><button class="forte" id="bVulto" style="flex:1" title="Escolhe e joga a carta da mão do Vulto: responde ao Ataque que está na mesa ou, se não tiver, retruca a Alegação">O VULTO RESPONDE</button></div>
+    <div class="peq"><b>Pontos 1 e 2:</b> ele só precisa que a culpa não seja da escola, sem apontar culpado. <b>Ponto 3:</b> aí sim, ele acusa a Lyra.<br>Clique depois que os jogadores cobrirem (ele retruca) ou atacarem (ele se defende). Se ele não tiver o ícone que o Ataque pede, uma Alegação sai da pilha sozinha. Ele repõe a mão a cada Alegação nova.<br><b>Avisos:</b> quando uma fala dele abre uma brecha, aparece um aviso só pra você. Precisa das fichas carregadas.</div>
+    <div class="linha"><button id="bPerde" title="Se você julgou o Ataque na mão">A ESCOLA PERDE UMA ALEGAÇÃO</button></div>
     <div class="linha"><button id="bInapta">PÔR A INAPTA NA PILHA</button><select id="sAleg" style="flex:1"></select><button id="bPorAleg">PÔR</button></div>
   </section>
+  <section><h2>DEPOIMENTO</h2>
+    <div class="peq">Cada lado chama 1 testemunha por ponto. A ficha dela aparece no quadro do mestre. Só a fala inicial é escrita: o resto é improviso seu.</div>
+    <div id="depo"></div>
+  </section>
+  <section><h2>NOS AUTOS</h2><div id="autos"></div></section>
   <section><h2>DAR UMA CARTA</h2>
     <div class="linha"><select id="dMonte"><option value="arquivo">do Arquivo do Miles</option><option value="jogadores">do baralho dos jogadores</option><option value="escola">das defesas da escola</option></select>
       <span>pra</span><select id="dPara"></select><button id="bDar">DAR</button></div>
   </section>
   <section><h2>CARTAS DA MESA</h2><div class="peq">O que cada jogador escreveu antes da sessão. Salva sozinho.</div><div id="textos"></div>
-    <div class="linha"><button id="eEu">ENTREGAR "EU VI"</button><button id="ePoke">ENTREGAR "MEU POKÉMON"</button><button id="eEla">ENTREGAR "ELA MUDOU"</button></div>
+    <div class="linha"><button id="eEla">ENTREGAR "ELA MUDOU"</button></div>
   </section>
 </div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "12");
+const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "13");
 const { TAG, pedir } = await import(`./comum.js?v=${V}`);
-const { PERSONAGENS, idMesa, CARTAS } = await import(`./cartas.js?v=${V}`);
+const { PERSONAGENS, idMesa, CARTAS, TESTEMUNHAS, testemunha, carta } = await import(`./cartas.js?v=${V}`);
 const CONT = [["placar", "Placar dos Rangers", 3], ["paciencia", "Paciência do juiz", 3], ["preparo", "Preparo", 3]];
 const ALEGS = CARTAS.filter((k) => k.tipo === "alegacao");
-const { ESCALA, SALA, TAPETE } = await import(`./layout.js?v=${V}`);
+const { ESCALA, SALA, TAPETE, GUIA } = await import(`./layout.js?v=${V}`);
+const { lerFichas, salvarFichas, salvarVer, fichasSalvas, verSalvo, avisoDe, SINAL } = await import(`./quadro.js?v=${V}`);
 const $ = (s) => document.querySelector(s);
 let st = null, jogadores = [];
 
-const LARG = SALA.W * ESCALA, ALT = (TAPETE.dy + TAPETE.H) * ESCALA;
+const LARG = SALA.W * ESCALA, ALT = (TAPETE.dy + TAPETE.H) * ESCALA, LADO = (GUIA.W + 20) * ESCALA; // LADO: os quadros de regras
 async function centroDaTela() {
   const w = await OBR.viewport.getWidth(), h = await OBR.viewport.getHeight();
   return OBR.viewport.inverseTransformPoint({ x: w / 2, y: h / 2 });
 }
 
+// ---------- quadro do mestre: o texto fica só no localStorage deste navegador
+const avisaQuadro = () => OBR.broadcast.sendMessage(SINAL, {}, { destination: "LOCAL" });
+function desenharQuadro() {
+  const ks = Object.keys(fichasSalvas()), s = $("#qVer"), v = verSalvo();
+  $("#qInfo").textContent = ks.length ? `${ks.length} fichas carregadas.` : "Nenhuma ficha carregada ainda.";
+  s.innerHTML = ""; for (const [val, txt] of [["", "(automático: o ponto ou quem está depondo)"], ...ks.map((k) => [k, k])]) { const o = document.createElement("option"); o.value = val; o.textContent = txt; s.append(o); }
+  s.value = ks.includes(v) ? v : "";
+}
+function carregarFichas(txt) {
+  if (!Object.keys(lerFichas(txt)).length) { $("#qInfo").textContent = "Não achei nenhuma ficha nesse texto. É o Tribunal - Testemunhas.md?"; return; }
+  if (!salvarFichas(txt)) { $("#qInfo").textContent = "O navegador não deixou guardar o texto."; return; }
+  desenharQuadro(); avisaQuadro();
+}
+$("#qArq").onchange = async (e) => { const f = e.target.files[0]; if (f) carregarFichas(await f.text()); };
+$("#qTxt").onchange = (e) => { if (e.target.value.trim()) carregarFichas(e.target.value); e.target.value = ""; };
+$("#qVer").onchange = (e) => { salvarVer(e.target.value); avisaQuadro(); };
+
+// ---------- depoimento
+const botao = (txt, cls, f, title = "") => { const b = document.createElement("button"); b.textContent = txt; if (cls) b.className = cls; if (title) b.title = title; b.onclick = f; return b; };
+const linhaDe = (...els) => { const d = document.createElement("div"); d.className = "linha"; d.append(...els); return d; };
+const nota = (txt) => { const d = document.createElement("div"); d.className = "peq"; d.textContent = txt; return d; };
+const nomesAutos = () => (st?.provas ?? []).map((id) => carta(id)?.nome).filter(Boolean).join(" · ") || "Nenhuma prova usada ainda.";
+let escolha = null; // a testemunha marcada na lista, pra não perder quando o painel redesenha
+function desenharDepo() {
+  const z = $("#depo"); z.innerHTML = "";
+  const d = st?.depo;
+  if (!d) {
+    const s = document.createElement("select"); s.style.flex = "1";
+    for (const [lado, nome] of [["rangers", "Os jogadores trazem"], ["vulto", "O Vulto traz"]]) {
+      const g = document.createElement("optgroup"); g.label = nome;
+      for (const t of TESTEMUNHAS.filter((x) => x.lado === lado)) { const o = document.createElement("option"); o.value = t.id; o.textContent = t.nome; g.append(o); }
+      s.append(g);
+    }
+    if (escolha) s.value = escolha; s.onchange = () => (escolha = s.value);
+    const chama = (lado) => pedir(OBR, "depor", { id: s.value, lado });
+    const n = st?.depos ?? {};
+    z.append(linhaDe(s), linhaDe(botao("OS JOGADORES CHAMAM", "verde", () => chama("rangers")), botao("O VULTO CHAMA", "forte", () => chama("vulto"))),
+      nota(`Neste ponto: jogadores chamaram ${n.rangers ?? 0}, o Vulto chamou ${n.vulto ?? 0}.`));
+    return;
+  }
+  const t = testemunha(d.id), doVulto = d.lado === "vulto", pede = t.mentiras ?? 1;
+  const tit = document.createElement("label"); tit.style.color = "#fff"; tit.textContent = `${t.nome} · ${doVulto ? "testemunha do Vulto" : "testemunha dos jogadores"}`;
+  z.append(tit); if (t.fala) { const f = nota(`"${t.fala}"`); f.style.fontStyle = "italic"; z.append(f); }
+  const quem = Object.entries(st.vinc ?? {}).map(([pid, n]) => botao(n, d.perguntou.includes(pid) ? "on" : "", () => pedir(OBR, "perguntou", { pid })));
+  z.append(nota("Quem já perguntou (clique pra marcar):"), linhaDe(...(quem.length ? quem : [nota("ninguém ligado ainda")])));
+  z.append(linhaDe(botao("O VULTO PROTESTA", "", () => pedir(OBR, "vultoProtesta"), "1 por testemunha, se a pergunta fugiu do assunto. A cola do mestre diz quando ele protesta sempre.")));
+  if (doVulto) z.append(nota(`PROTESTO dos jogadores: a prova contradiz a frase?${pede > 1 ? ` Mentiras pegas: ${d.mentiras} de ${pede}.` : ""}`),
+    linhaDe(botao("CONTRADIZ", "verde", () => pedir(OBR, "protesto", { certo: true })), botao("NÃO CONTRADIZ", "forte", () => pedir(OBR, "protesto", { certo: false }), "O juiz perde 1 de paciência")));
+  const fim = (res) => () => pedir(OBR, "fecharDepo", { res });
+  z.append(nota("Fim do depoimento:"), pede > 1
+    ? linhaDe(botao("OS JOGADORES DESISTIRAM", "", fim("ajudou"), "Conta como falha: o juiz perde 1 de paciência"))
+    : linhaDe(botao("AJUDOU OS JOGADORES", "verde", fim(doVulto ? "virou" : "ajudou")), botao("EMPATE", "", fim("empate")), botao("AJUDOU O VULTO", "forte", fim(doVulto ? "ajudou" : "virou"))));
+}
+function desenharAutos() {
+  const z = $("#autos"); z.innerHTML = ""; z.append(nota(nomesAutos()));
+  for (const [lado, nome] of [["rangers", "Os jogadores têm"], ["vulto", "O Vulto tem"]]) {
+    const n = st?.autos?.[lado] ?? 0; if (!n) continue;
+    const l = document.createElement("label"); l.textContent = `${nome} ${n} ${n > 1 ? "frases" : "frase"} de testemunha`;
+    z.append(linhaDe(l, botao("USOU", "", () => pedir(OBR, "usarAutos", { lado }), "Vale uma vez, como carta de qualquer ícone")));
+  }
+}
+function desenharJogador() {
+  $("#autosJog").textContent = nomesAutos();
+}
+
 function desenhar() {
+  desenharDepo(); desenharAutos();
   $("#info").textContent = !st?.base ? "As artes ainda não foram carregadas." : st?.ancora ? `Montado. Ponto atual: ${st.ponto || "nenhum"} · Alegações na pilha: ${st.montes?.alegacoes?.length ?? 0}` : "Não montado.";
   // contadores
   const cs = $("#conts"); cs.innerHTML = "";
@@ -106,7 +194,7 @@ function desenhar() {
     l.append(menos, n, mais); cs.append(l);
   }
   // alegações que ainda não estão na mesa
-  const ICN = { papel: "PAPEL", foto: "FOTO", testemunho: "TESTEMUNHO", cristal: "CRISTAL", pokemon: "POKÉMON", coracao: "CORAÇÃO", coringa: "CORINGA" };
+  const ICN = { papel: "PAPEL", foto: "FOTO", testemunho: "RELATO", cristal: "CRISTAL", pokemon: "POKÉMON", coracao: "CORAÇÃO", coringa: "CORINGA" };
   const op = $("#opcoes"); op.innerHTML = "";
   // a abertura do ponto sai sozinha; o fecho só aparece quando for a última
   const pilha = st?.montes?.alegacoes ?? [], ehFim = (id) => { const k = ALEGS.find((a) => a.id === id); return k?.chefe || k?.fecha; };
@@ -116,7 +204,8 @@ function desenhar() {
   for (const id of topo) {
     const k = ALEGS.find((a) => a.id === id), d = document.createElement("div");
     d.style.cssText = "margin:6px 0;padding:6px 8px;border:1px solid #c4161c88;border-radius:8px;background:#2a0d12aa";
-    d.innerHTML = `<div class="linha" style="margin:0"><label style="flex:1;color:#fff">${k.nome}${k.abre ? " · ABERTURA" : k.chefe || k.fecha ? " · FECHO" : ""}</label><span style="font:600 15px Teko;letter-spacing:1px;color:#f2a35c">${k.icones.map((i) => ICN[i]).join(" + ")}</span></div><div class="peq" style="font-style:italic">${k.texto}</div>${k.pergunta ? `<div class="peq" style="color:#ff8a7a">Pergunta do Vulto: ${k.pergunta}</div>` : ""}`;
+    d.innerHTML = `<div class="linha" style="margin:0"><label style="flex:1;color:#fff">${k.nome}${k.abre ? " · ABERTURA" : k.chefe || k.fecha ? " · FECHO" : ""}</label><span style="font:600 15px Teko;letter-spacing:1px;color:#f2a35c">${k.cena ? "DEPOIMENTO" : k.icones.map((i) => ICN[i]).join(" + ")}</span></div><div class="peq" style="font-style:italic">${k.texto}</div>`;
+    const av = avisoDe(k.nome); if (av) { const a = nota(av); a.style.color = "#8fd0ff"; d.append(a); }
     const b = document.createElement("button"); b.textContent = "ALEGAR ESTA"; b.style.marginTop = "4px";
     b.onclick = () => pedir(OBR, "porAlegacao", { carta: id }); d.append(b); op.append(d);
   }
@@ -141,10 +230,10 @@ function desenhar() {
   if (!document.activeElement?.matches?.("textarea")) {
     const t = $("#textos"); t.innerHTML = "";
     for (const n of PERSONAGENS) {
-      for (const [sub, rot] of [["eu", "Eu vi"], ["ela", "Ela mudou"]]) {
+      for (const [sub, rot] of [["ela", "Ela mudou"]]) {
         const id = idMesa(sub, n), d = document.createElement("div");
         d.innerHTML = `<label>${n} · ${rot}</label>`;
-        const a = document.createElement("textarea"); a.value = st?.textos?.[id] ?? ""; a.placeholder = sub === "eu" ? "uma lembrança da descida até a caverna" : "um momento da Lyra cuidando de um Pokémon";
+        const a = document.createElement("textarea"); a.value = st?.textos?.[id] ?? ""; a.placeholder = "um momento da Lyra cuidando de um Pokémon";
         a.onchange = () => pedir(OBR, "texto", { id, txt: a.value });
         d.append(a); t.append(d);
       }
@@ -155,11 +244,12 @@ function desenhar() {
 $("#bMontar").onclick = async () => { const c = await centroDaTela(); pedir(OBR, "montar", { x: c.x - LARG / 2, y: c.y - ALT / 2 }); };
 $("#bIr").onclick = async () => {
   if (!st?.ancora) return;
-  await OBR.viewport.animateToBounds({ min: { x: st.ancora.x, y: st.ancora.y }, max: { x: st.ancora.x + LARG, y: st.ancora.y + ALT }, width: LARG, height: ALT, center: { x: st.ancora.x + LARG / 2, y: st.ancora.y + ALT / 2 } });
+  await OBR.viewport.animateToBounds({ min: { x: st.ancora.x - LADO, y: st.ancora.y }, max: { x: st.ancora.x + LARG + LADO, y: st.ancora.y + ALT }, width: LARG + 2 * LADO, height: ALT, center: { x: st.ancora.x + LARG / 2, y: st.ancora.y + ALT / 2 } });
 };
 $("#bTirar").onclick = () => pedir(OBR, "desmontar");
 document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => pedir(OBR, "iniciarPonto", { n: +b.dataset.p })));
-$("#bTest").onclick = () => pedir(OBR, "testemunha");
+$("#bVulto").onclick = () => pedir(OBR, "vulto");
+$("#bPerde").onclick = () => pedir(OBR, "perdeAlegacao");
 $("#bInapta").onclick = () => pedir(OBR, "inapta");
 $("#bRecesso").onclick = () => pedir(OBR, "recesso");
 $("#bMao").onclick = () => OBR.broadcast.sendMessage("futuropoke.tribunal/irPraMao", {}, { destination: "LOCAL" });
@@ -172,8 +262,6 @@ $("#bPreparar").onclick = (e) => {
   setTimeout(() => { if (armado) e.target.textContent = "ZERAR TUDO"; }, 4000);
 };
 $("#bDar").onclick = () => pedir(OBR, "dar", { monte: $("#dMonte").value, para: $("#dPara").value });
-$("#eEu").onclick = () => pedir(OBR, "entregarMesa", { sub: "eu" });
-$("#ePoke").onclick = () => pedir(OBR, "entregarMesa", { sub: "poke" });
 $("#eEla").onclick = () => pedir(OBR, "entregarMesa", { sub: "ela" });
 
 OBR.onReady(async () => {
@@ -190,9 +278,9 @@ OBR.onReady(async () => {
   setTimeout(mostrarVersao, 1500);
   $("#bAtualizar").hidden = !gm;
   $("#bAtualizar").onclick = () => OBR.broadcast.sendMessage("futuropoke.tribunal/recarregar", {}, { destination: "ALL" });
-  $("#gm").hidden = !gm; $("#jog").hidden = gm;
-  if (!gm) return;
-  const ler = (m) => { st = m[TAG] ?? null; desenhar(); };
+  $("#gm").hidden = !gm; $("#jog").hidden = gm; if (gm) desenharQuadro();
+  const ler = (m) => { st = m[TAG] ?? null; gm ? desenhar() : desenharJogador(); };
+  if (!gm) { OBR.scene.onMetadataChange(ler); if (await OBR.scene.isReady()) ler(await OBR.scene.getMetadata()); return; }
   OBR.scene.onMetadataChange(ler);
   const verPerm = (ps) => { $("#perm").hidden = ps.includes("PROP_UPDATE"); };
   try { verPerm(await OBR.room.getPermissions()); OBR.room.onPermissionsChange(verPerm); } catch (e) { console.warn("[tribunal] permissões", e); }

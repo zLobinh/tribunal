@@ -9,5 +9,6 @@ window.__estado = { base: "x/", ancora: { x: 0, y: 0 }, ponto: 1, vinc: { "teste
   maos: { escola: [] }, montes: { alegacoes: ["p1e", "p1a", "p1c", "p1b", "p1d"], jogadores: [], arquivo: [], escola: [], truques: [], descJ: [], descE: [] } };
 let html = await (await fetch("../painel.html")).text();
 html = html.replace("<head>", `<head><base href="${new URL("../", location.href).href}"><script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm":"${new URL("mock-obr.js", location.href).href}"}}<\/script>`);
+html = html.replaceAll("location.href", "document.baseURI"); // srcdoc não tem endereço próprio
 document.getElementById("f").srcdoc = html;
 </script></body></html>

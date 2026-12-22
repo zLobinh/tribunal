@@ -1,11 +1,11 @@
-// Tribunal: as 60 cartas (fonte: vault, 01 Campanha/Tribunal/Tribunal - Baralhos.md).
+// Tribunal: as 90 cartas, 52 dos jogadores e 38 da escola (fonte: vault, 01 Campanha/Tribunal/Tribunal - Baralhos.md).
 // tipo: defesa (jogadores) | ataque | arquivo | alegacao | escola (defesa da escola) | truque | mesa (escrita pelos jogadores)
 // icones + modo: "ou" (a carta vale UM dos ícones) ou "e" (a Alegação/Ataque pede todos).
 
 export const ICONES = {
   papel: { nome: "PAPEL", svg: "game-icons:scroll-unfurled" },
   foto: { nome: "FOTO", svg: "game-icons:photo-camera" },
-  testemunho: { nome: "TESTEMUNHO", svg: "game-icons:talk" },
+  testemunho: { nome: "RELATO", svg: "game-icons:talk" },
   cristal: { nome: "CRISTAL", svg: "game-icons:crystal-cluster" },
   pokemon: { nome: "POKÉMON", svg: "game-icons:paw-print" },
   coracao: { nome: "CORAÇÃO", svg: "game-icons:hearts" },
@@ -16,80 +16,138 @@ export const ICONES = {
 const c = (id, tipo, nome, icones, texto, extra = {}) => ({ id, tipo, nome, icones, texto, modo: tipo === "alegacao" || tipo === "ataque" ? "e" : "ou", ...extra });
 
 export const CARTAS = [
-  // ---------- jogadores: Defesa (15)
-  c("j01", "defesa", "Papel com carimbo vermelho", ["coringa"], "\"RECEBIDO 27/06/2018.\" E uma rubrica: só um \"C.\""),
-  c("j02", "defesa", "A palavra da Teca", ["coringa"], "Uma Ranger de alta patente, que estava lá e viu tudo."),
-  c("j03", "defesa", "Gráfico cheio de picos", ["papel", "cristal"], "Catorze picos em nove meses. Nenhum padrão."),
-  c("j04", "defesa", "Cartaz com um número riscado", ["papel"], "\"Nenhuma batalha a menos de 30 m.\" Embaixo, à caneta: \"era 10 m até o incidente.\""),
-  c("j05", "defesa", "Porta lacrada", ["papel"], "Lacre por ordem da Direção, em 2025. As chaves foram recolhidas."),
-  c("j06", "defesa", "Um aluno só", ["papel"], "Uma expulsão. Um nome. Nenhum outro."),
-  c("j07", "defesa", "Escada sem placa", ["foto"], "Ela desce, desce, desce. Nenhum aviso."),
-  c("j08", "defesa", "Dormitório abandonado", ["foto"], "Beliches, poeira e um grafite da Team Star."),
-  c("j09", "defesa", "Braços queimados", ["foto"], "O Alexandre, logo depois."),
-  c("j10", "defesa", "Lanterna rachada", ["foto"], "Ainda tem areia preta da caverna no vidro."),
-  c("j11", "defesa", "Um \"guardem segredo\"", ["testemunho"], "Dito baixinho, de porta fechada."),
-  c("j12", "defesa", "Relato de um domo estranho", ["cristal"], "Cores trocadas. Pokémon que sumiram. Pokémon que apareceram."),
-  c("j13", "defesa", "Cristal que puxa energia", ["cristal"], "\"Ele não emite. Ele atrai.\""),
-  c("j14", "defesa", "Pedra que brilha no escuro", ["cristal"], "Alguém trouxe no bolso. Ela pulsa quando tem briga perto."),
-  c("j15", "defesa", "Pegada de Houndoom", ["pokemon"], "Funda, queimada no chão de pedra."),
-  // ---------- jogadores: Ataque (8)
-  c("a01", "ataque", "Cadê o papel?", ["papel"], "\"Se a escola tinha tudo sob controle, mostre o documento.\""),
-  c("a02", "ataque", "Mostra a foto!", ["foto"], "\"Uma imagem. Uma só. Que prove o que o senhor diz.\""),
-  c("a03", "ataque", "Quem viu?", ["testemunho"], "\"Alguém da escola estava lá? Alguém?\""),
-  c("a04", "ataque", "E o cristal?", ["cristal"], "\"Expliquem o cristal. Por que ele estava ativo?\""),
-  c("a05", "ataque", "Pergunta pro Pokémon", ["pokemon"], "\"Que Pokémon da escola cuidava daquela entrada?\""),
-  c("a06", "ataque", "Sete anos!", ["papel"], "\"Pediram o lacre em 2018. O que a Direção fez em sete anos?\""),
-  c("a07", "ataque", "De quem é essa rubrica?", ["papel", "testemunho"], "\"Um 'C.' Quem, nesta sala, assina com um 'C.'?\"", { pesada: true }),
-  c("a08", "ataque", "Contradição!", ["ultima"], "\"O senhor acabou de dizer o contrário!\"", { nota: "Pede o ícone da última carta da escola." }),
-  // ---------- Arquivo do Miles (7)
+  // ---------- jogadores: 46 cartas. "so: n" = exclusiva do ponto n (entra quando ele começa e sai quando ele acaba).
+  // Sem "so" = vale nos 3 pontos. Regra do texto: a carta dá um FATO concreto da campanha; o jogador diz o que ele prova.
+  // --- valem nos 3 pontos: Defesa (10)
+  c("j01", "defesa", "Pedido com carimbo", ["coringa"], "Em 2018, a Profa. Sada pediu pra fechar a câmara da raid. A escola carimbou \"RECEBIDO\", com a rubrica \"C.\""),
+  c("j02", "defesa", "As medições da Teca", ["coringa"], "A Ranger mediu a energia da raid e tirou fotos. Estava muito acima do normal."),
+  c("j06", "defesa", "Só o Ludger foi expulso", ["papel", "testemunho"], "O grupo inteiro desceu. A escola não puniu a Lyra na época."),
+  c("j09", "defesa", "Os braços do Alexandre", ["foto", "testemunho"], "Ele chegou queimado e envenenado. A enfermaria da escola atendeu no mesmo dia."),
+  c("j11", "defesa", "\"Guardem segredo\"", ["testemunho"], "Foi o próprio Clavell que aconselhou o grupo a não contar pra ninguém."),
+  c("j16", "defesa", "Fotos do laboratório", ["foto", "cristal"], "O grupo fotografou tudo: os avisos na parede, os monitores e os cristais."),
+  c("j17", "defesa", "Fecharam tarde demais", ["papel", "testemunho"], "O Clavell só interditou a escada depois que os alunos acharam o laboratório."),
+  c("j18", "defesa", "Aquele Houndoom não era normal", ["pokemon", "cristal"], "A caverna é ligada à Área Zero. A energia de lá deixou ele muito mais forte."),
+  c("j19", "defesa", "O que todo aluno aprende", ["papel", "testemunho"], "Livros e vídeos de Paldea dizem o mesmo: raid é difícil, mas nunca mata."),
+  c("j20", "defesa", "\"Lacrar o Setor 33\"", ["papel", "cristal"], "Recomendação do laboratório, em 2018. O Setor 33 é a câmara onde o Bronzor morreu."),
+  // --- valem nos 3 pontos: Ataque (4)
+  c("a01", "ataque", "Cadê o papel?", ["papel"], "\"Se a escola fez a parte dela, mostre um documento que prove.\""),
+  c("a02", "ataque", "Mostra a foto!", ["foto"], "\"Mostre uma foto do aviso que proibia os alunos de descer.\""),
+  c("a03", "ataque", "Quem viu?", ["testemunho"], "\"Alguém da escola estava lá embaixo? Ou o senhor está supondo?\""),
+  c("a08", "ataque", "Contradição!", ["ultima"], "\"O senhor acabou de dizer o contrário!\"", { nota: "Pede o ícone da última carta da escola. Sem ele, ela perde uma Alegação." }),
+  // --- só no ponto 1, Negligência (9)
+  c("j04", "defesa", "Cartaz do laboratório", ["papel"], "Proibia batalha a menos de 30 m dos cristais. À caneta: \"era 10 m até o incidente.\"", { so: 1 }),
+  c("j05", "defesa", "Trancaram só o laboratório", ["papel"], "Em 02/2025, a Direção lacrou o laboratório e recolheu as chaves. A escada continuou aberta.", { so: 1 }),
+  c("j08", "defesa", "Base da Team Star", ["foto", "testemunho"], "Os dormitórios lá embaixo estavam abandonados. A Team Star usou de base.", { so: 1 }),
+  c("j21", "defesa", "\"Voltar ao assunto depois\"", ["papel", "testemunho"], "Foi o que a Direção anotou no pedido de lacre da Profa. Sada, em 2018.", { so: 1 }),
+  c("j22", "defesa", "Escada de emergência", ["foto", "testemunho"], "Ela passa do térreo e continua descendo. Quando o grupo passou, não tinha grade, placa nem tranca.", { so: 1 }),
+  c("j23", "defesa", "Livro de manutenção", ["papel", "testemunho"], "Trocaram os filtros do laboratório em 01/2025. A pesquisa tinha saído de lá em 2019.", { so: 1 }),
+  c("a05", "ataque", "Quem vigiava a escada?", ["pokemon"], "\"Que Pokémon da escola cuidava daquela entrada?\"", { so: 1 }),
+  c("a06", "ataque", "Sete anos!", ["papel"], "\"Pediram o lacre em 2018. O que a Direção fez até 2025?\"", { so: 1 }),
+  c("a07", "ataque", "De quem é essa rubrica?", ["papel", "testemunho"], "\"O pedido de lacre tem um 'C.' Quem, nesta sala, assina com 'C.'?\"", { so: 1, pesada: true }),
+  // --- só no ponto 2, Quem matou o Bronzor (12)
+  c("j03", "defesa", "14 picos em 9 meses", ["papel", "cristal"], "Rajadas de energia reforçavam os cristais da caverna, sem hora pra acontecer.", { so: 2 }),
+  c("j07", "defesa", "Dormitórios no caminho", ["foto"], "Antes da caverna tem dormitório. Aquele subsolo já foi usado pela Academia.", { so: 2 }),
+  c("j10", "defesa", "O laboratório da Academia", ["foto"], "A câmara da raid tinha número de setor. Ela fazia parte do laboratório.", { so: 2 }),
+  c("j12", "defesa", "O incidente de 2018", ["cristal", "pokemon"], "Uma batalha perto dos cristais abriu um domo de 40 m e trocou os Pokémon do lugar.", { so: 2 }),
+  c("j13", "defesa", "O cristal puxa energia", ["cristal"], "Relatório da Profa. Sada: ele atrai a energia que os Pokémon soltam em volta.", { so: 2 }),
+  c("j14", "defesa", "Cristais fora do comum", ["cristal"], "Numa raid comum, a energia sai sem machucar. Os cristais daquela câmara eram diferentes.", { so: 2 }),
+  c("j15", "defesa", "Pokémon forte só piora", ["pokemon", "papel"], "Memorando da Profa. Sada: quanto mais forte o Pokémon, mais perto do limite o lugar chega.", { so: 2 }),
+  c("j24", "defesa", "\"Nunca testados em raid\"", ["papel", "cristal"], "O laboratório avisou que, numa batalha, a descarga daqueles cristais podia passar muito do normal.", { so: 2 }),
+  c("j25", "defesa", "Uma entrada só", ["foto", "testemunho"], "Só dá pra chegar na caverna por dentro da Academia, por causa da pesquisa da Profa. Sada.", { so: 2 }),
+  c("j26", "defesa", "Direto pra enfermaria", ["testemunho"], "O grupo saiu da caverna e procurou a Enfermeira Miriam na mesma hora.", { so: 2 }),
+  c("a04", "ataque", "E o cristal?", ["cristal"], "\"Ninguém ali tinha Tera Orb. Então quem deixou aquela raid ativa?\"", { so: 2 }),
+  c("a09", "ataque", "Raid não mata!", ["papel"], "\"Nenhuma raid de Paldea mata. O que essa tinha de diferente?\"", { so: 2 }),
+  // --- só no ponto 3, A licença da Lyra (11)
+  c("j27", "defesa", "O Bagon briga com ela", ["pokemon", "coracao"], "Ele tem rixa com a Lyra, e mesmo assim ela não desistiu dele.", { so: 3 }),
+  c("j29", "defesa", "Ela voltou lá", ["coracao", "testemunho"], "Mesmo depois de perder o Bronzor ali, a Lyra desceu de novo com a Teca.", { so: 3 }),
+  c("j30", "defesa", "Não deixaram o Alexandre", ["testemunho"], "Ele desmaiou na raid. A Lyra segurou o Houndoom enquanto o Noah e o Ludger tiravam ele de lá.", { so: 3 }),
+  c("j31", "defesa", "O Alexandre continua com ela", ["testemunho", "coracao"], "Quem se queimou foi ele. E ele ainda é do time da Lyra.", { so: 3 }),
+  c("j32", "defesa", "O Kilowattrel era alfa", ["pokemon", "papel"], "Está no registro dele. Um alfa é difícil até pra treinador experiente.", { so: 3 }),
+  c("j33", "defesa", "De fechada a parceira", ["coracao", "testemunho"], "A Lyra chegou fria, ninguém nega. Hoje ela luta em equipe na PALiga.", { so: 3 }),
+  c("j34", "defesa", "Nenhuma advertência", ["papel", "testemunho"], "Quem já tinha advertência na escola era o Ludger. A Lyra não tinha.", { so: 3 }),
+  c("j35", "defesa", "A equipe continua com ela", ["pokemon", "coracao"], "Os Pokémon da Lyra passaram por tudo isso e seguem do lado dela.", { so: 3 }),
+  c("a10", "ataque", "Perguntou pros Pokémon?", ["pokemon"], "\"O senhor diz que ela não liga pros Pokémon. Qual deles reclamou?\"", { so: 3 }),
+  c("a11", "ataque", "Por que só agora?", ["papel"], "\"A escola não puniu a Lyra na época. Por que quer a licença dela agora?\"", { so: 3 }),
+  c("a12", "ataque", "Fria ou impulsiva?", ["testemunho"], "\"Decida, doutor. Quem é fria pensa antes. Quem é impulsiva não pensa.\"", { so: 3 }),
+  // ---------- Arquivo do Miles (6)
   c("m01", "arquivo", "Livrinho da Liga", ["papel"], "\"Tera Raid: desafio difícil, nunca letal.\""),
   c("m02", "arquivo", "Monitor que nunca desligou", ["cristal", "foto"], "Um pico gravado no dia e na hora da raid."),
   c("m03", "arquivo", "Cristal aceso sozinho", ["cristal"], "Aquela raid não precisava de Tera Orb. Estava aberta pra quem passasse."),
-  c("m04", "arquivo", "Ficha da enfermaria", ["papel", "testemunho"], "Mandada para a Direção no mesmo dia."),
-  c("m05", "arquivo", "Ex-Team Star", ["testemunho"], "\"A gente descia sempre. Ninguém nunca barrou.\""),
+  c("m04", "arquivo", "Ficha da enfermaria", ["papel", "testemunho"], "Mandada para a Direção no dia seguinte."),
   c("m06", "arquivo", "A outra rubrica", ["papel"], "Uma circular da Direção, assinada com o mesmo \"C.\""),
   c("m07", "arquivo", "A caneca do Rodrigo", ["coringa"], "Nunca apareceu.", { nota: "Só vale se a mesa rir." }),
-  // ---------- escola: Alegações (16)
-  c("p1a", "alegacao", "Só faltou uma placa", ["papel"], "\"Um descuido administrativo, Meritíssimo. Uma placa!\"", { ponto: 1, abre: true }),
-  c("p1b", "alegacao", "Ninguém avisou a Direção", ["papel", "testemunho"], "\"A Direção jamais foi informada de risco algum!\"", { ponto: 1, pesada: true }),
-  c("p1c", "alegacao", "Fotos de invasão", ["foto"], "\"Tiradas depois de arrombar uma porta. Inválidas!\"", { ponto: 1 }),
-  c("p1d", "alegacao", "A professora agia sozinha", ["testemunho"], "\"Pesquisa pessoal da Profa. Sada. A Academia nem sabia!\"", { ponto: 1 }),
-  c("p1e", "alegacao", "O Diretor depõe", ["papel", "foto", "testemunho"], "O Clavell, calmo: \"Nunca recebi pedido algum sobre esse setor.\"", { ponto: 1, pesada: true, chefe: true }),
-  c("p2a", "alegacao", "A caverna não é a escola", ["foto"], "\"Saíram da Academia. Dali em diante, problema deles.\"", { ponto: 2, abre: true }),
-  c("p2b", "alegacao", "Era óbvio que era fechado", ["foto"], "\"Placa ou não, qualquer criança via que aquilo não era lugar de aluno.\"", { ponto: 2 }),
-  c("p2c", "alegacao", "Raid sem Orb", ["cristal"], "\"Sem Tera Orb, sem autorização, sem juízo!\"", { ponto: 2 }),
-  c("p2d", "alegacao", "Fracos demais", ["cristal", "pokemon"], "\"Iniciantes contra um Houndoom? Isso é imprudência.\"", { ponto: 2, pesada: true }),
-  c("p2e", "alegacao", "Entraram porque quiseram", ["testemunho"], "\"Ninguém os obrigou a entrar.\"", { ponto: 2, pergunta: "Então por que entraram?" }),
-  c("p2f", "alegacao", "Esconderam o caso", ["testemunho", "papel"], "\"Se eram inocentes, por que o silêncio?\"", { ponto: 2, pesada: true, fecha: true }),
-  c("p3a", "alegacao", "O Kilowattrel", ["pokemon", "coracao"], "\"Um Pokémon alfa, perigoso. Também morto. Dois em poucos meses!\"", { ponto: 3, pesada: true, fecha: true, pergunta: "Como ele morreu?" }),
-  c("p3b", "alegacao", "Um colega queimado", ["testemunho"], "A Enfermeira Miriam conta como o Alexandre chegou. O Vulto: \"Ela levou um colega até a beira da morte!\"", { ponto: 3 }),
-  c("p3c", "alegacao", "Fria desde o primeiro dia", ["coracao"], "\"Perguntem a qualquer colega de turma.\"", { ponto: 3, abre: true }),
-  c("p3d", "alegacao", "Impulsiva", ["coracao", "testemunho"], "\"Entra onde não deve e arrisca quem não pode.\"", { ponto: 3, pesada: true }),
-  c("p3e", "alegacao", "Inapta", ["coracao", "coracao"], "\"A própria defesa admite: ela está abalada demais.\"", { ponto: 3, pesada: true, inapta: true }),
-  // ---------- escola: Defesas (12)
-  c("e01", "escola", "Regulamento interno, artigo 12", ["papel"], "\"É vedado ao aluno deixar as dependências...\""),
-  c("e02", "escola", "Lista de presença", ["papel"], "Quatro nomes riscados naquele dia."),
-  c("e03", "escola", "Orçamento de 2018", ["papel"], "\"Verba de sinalização: aprovada.\" Ninguém sabe onde foi parar."),
-  c("e04", "escola", "Câmera do corredor", ["foto"], "O grupo indo na direção da escada."),
-  c("e05", "escola", "Foto ampliada demais", ["foto"], "Uma mancha que o Vulto jura ser uma placa."),
-  c("e06", "escola", "Planta da Academia", ["foto"], "A escada aparece como \"saída de emergência, uso restrito\"."),
-  c("e07", "escola", "Um zelador que jura que viu", ["testemunho"], "Ele não sabe bem o quê. Mas viu."),
-  c("e08", "escola", "Colega de turma ressentido", ["testemunho"], "\"Ela nunca falava com ninguém.\""),
-  c("e09", "escola", "Professor de plantão", ["testemunho"], "\"Naquele dia, ninguém me pediu autorização pra nada.\""),
-  c("e10", "escola", "Laudo de um cristal \"inofensivo\"", ["cristal"], "Assinado por um técnico da escola."),
-  c("e11", "escola", "Pokébola vazia", ["pokemon"], "Sem dono, sem explicação."),
-  c("e12", "escola", "Guarda da Academia", ["pokemon"], "Um Pokémon de segurança que \"sempre patrulhou aquela ala\"."),
-  // ---------- Truques do Vulto (2)
-  c("t1", "truque", "O Honchkrow", [], "Quando a paciência do juiz cai pela primeira vez no ponto, o Honchkrow rouba uma carta da mão de um jogador por uma rodada."),
-  c("t2", "truque", "Testemunha surpresa", [], "Quando a paciência do juiz chega a 1, entra mais uma Alegação, do topo da pilha do próximo ponto."),
+  // ---------- escola: Alegações (16). Nos pontos 1 e 2 o Vulto só precisa que a culpa NÃO seja da escola (não aponta culpado).
+  // Só no ponto 3 ele acusa a Lyra. Todo texto é fala pronta pro mestre ler. Ele é advogado da LIGA: o Clavell é "meu cliente".
+  // Os avisos só do mestre ficam no vault, na ficha "Avisos do mestre" (quadro.js). Nada de segredo aqui: o repositório é público.
+  c("p1a", "alegacao", "A descida estava fechada", ["papel"], "\"Grade e proteção, Meritíssimo. Meu cliente fechou aquela descida. Negligente é quem deixa aberto.\"", { ponto: 1, abre: true }),
+  c("p1b", "alegacao", "Ninguém avisou a Direção", ["papel", "testemunho"], "\"Papéis velhos num laboratório esquecido. Quem prova que meu cliente leu algum deles?\"", { ponto: 1, pesada: true }),
+  c("p1c", "alegacao", "Setor desativado", ["papel"], "\"Andares vazios, fechados, fora de uso. Ninguém vigia o que já está fechado, Meritíssimo.\"", { ponto: 1 }),
+  c("p1d", "alegacao", "A professora agia sozinha", ["testemunho"], "\"Laboratório, cristais, caverna: tudo da Profa. Sada. Meu cliente não responde pelo segredo dela.\"", { ponto: 1 }),
+  c("p1e", "alegacao", "O Diretor depõe", [], "\"Chamo o Diretor Clavell. Meu cliente não tem nada a esconder, Meritíssimo.\"", { ponto: 1, chefe: true, cena: true, depoe: "clavell" }),
+  c("p2a", "alegacao", "A caverna não é a escola", ["foto"], "\"A Academia termina na última parede. Caverna natural não tem diretor.\"", { ponto: 2, abre: true }),
+  c("p2b", "alegacao", "Não era área de aluno", ["foto"], "\"Escuro, poeira, dormitório vazio. A escola não chamou ninguém pra aquele lugar: ela fechou.\"", { ponto: 2 }),
+  c("p2c", "alegacao", "Cristal é natureza", ["cristal"], "\"Paldea inteira tem cristal Tera. A Academia não plantou nenhum e não acendeu nenhum.\"", { ponto: 2 }),
+  c("p2d", "alegacao", "Foi um Pokémon selvagem", ["cristal", "pokemon"], "\"Um Houndoom selvagem, numa raid selvagem. Onde entra a escola nisso?\"", { ponto: 2, pesada: true }),
+  c("p2e", "alegacao", "Ninguém mandou entrar", ["testemunho"], "\"Nenhum professor pediu, nenhuma aula exigiu. A escola não pôs ninguém naquela raid.\"", { ponto: 2 }),
+  c("p2f", "alegacao", "A escola não sabia", ["testemunho", "papel"], "\"Meu cliente fechou por precaução. Que tinha raid lá embaixo, ninguém contou.\"", { ponto: 2, pesada: true, fecha: true }),
+  c("p3a", "alegacao", "O Kilowattrel", ["pokemon", "coracao"], "\"Primeiro o Bronzor. Depois o Kilowattrel. Dois mortos em poucos meses, a mesma treinadora.\"", { ponto: 3, pesada: true, fecha: true }),
+  c("p3b", "alegacao", "Testemunha surpresa", [], "\"Chamo alguém que ninguém aqui esperava.\"", { ponto: 3, cena: true, depoe: "surpresa" }),
+  c("p3c", "alegacao", "Fria desde o primeiro dia", ["coracao"], "\"Perguntem a quem estudou com ela. Pokémon, pra ela, sempre foi ferramenta.\"", { ponto: 3, abre: true }),
+  c("p3d", "alegacao", "Impulsiva", ["coracao", "testemunho"], "\"Ela desceu sem permissão e entrou numa raid sem preparo. Com licença, onde vai entrar da próxima vez?\"", { ponto: 3, pesada: true }),
+  c("p3e", "alegacao", "Inapta", ["coracao", "coracao"], "\"A própria acusação repete que ela está abalada. Então ela não pode treinar ninguém.\"", { ponto: 3, pesada: true, inapta: true }),
+  // ---------- escola: Retrucas (17). "forte": a nota diz o que muda na nova cobertura; regra: quem a carta aceita (pro mestre e pro motor)
+  // --- valem nos 3 pontos (5)
+  c("e01", "escola", "Regulamento interno", ["papel", "testemunho"], "\"O regulamento proíbe sair da área de aula. A regra existia. A escola fez a parte dela.\""),
+  c("e02", "escola", "Aprovada na inspeção", ["papel", "foto"], "\"A Academia passou em todas as inspeções. Nenhuma apontou problema naquele subsolo.\""),
+  c("e04", "escola", "Câmera do corredor", ["foto", "testemunho"], "\"Vejam a gravação: nenhum funcionário levou esses alunos até a escada.\""),
+  c("e10", "escola", "Ninguém entende a Área Zero", ["cristal", "papel"], "\"Nem quem estuda aquele lugar até hoje consegue explicar. Uma escola ia conseguir?\""),
+  c("e12", "escola", "Anos sem acidente", ["pokemon", "testemunho"], "\"Centenas de alunos, anos de aula. Nenhum Pokémon tinha morrido ali antes.\""),
+  // --- só no ponto 1: a escola fez o que podia (4)
+  c("e03", "escola", "Quem tirou a grade", ["papel"], "\"Quem arrancou a grade foi a Team Star, às escondidas. Meu cliente agora responde por invasor?\"", { so: 1 }),
+  c("e06", "escola", "Planta da Academia", ["foto", "papel"], "\"Está na planta oficial: 'saída de emergência, uso restrito'. A escola avisou.\"", { so: 1 }),
+  c("e13", "escola", "Ronda da noite", ["pokemon", "testemunho"], "\"A Academia tem Pokémon de guarda nos corredores. Nenhuma ronda é perfeita.\"", { so: 1 }),
+  c("e14", "escola", "O lacre de 2025", ["papel", "testemunho"], "\"Meu cliente trancou o laboratório antes do acidente. Isso é um diretor agindo.\"", { so: 1 }),
+  // --- só no ponto 2: não fomos nós (4)
+  c("e05", "escola", "Olhem bem a foto", ["foto"], "\"Rocha, escuro, nenhuma carteira. Onde está a Academia nesta imagem?\"", { so: 2, forte: true, regra: "semEstrela", nota: "A nova cobertura não pode ser com estrela." }),
+  c("e15", "escola", "Raid abre sozinha", ["cristal", "pokemon"], "\"Toda semana abre uma raid em Paldea. Ninguém processa a montanha.\"", { so: 2 }),
+  c("e16", "escola", "A Team Star esteve lá", ["testemunho", "foto"], "\"Eles arrancaram até a grade. Quem garante que não mexeram nos cristais?\"", { so: 2 }),
+  c("e17", "escola", "A pesquisa saiu em 2019", ["papel", "cristal"], "\"Os cristais da pesquisa foram levados embora. O que sobrou era da caverna.\"", { so: 2, forte: true, regra: "outro", nota: "Só pode cobrir de novo quem ainda não jogou nesta rodada." }),
+  // --- só no ponto 3: a culpa é da Lyra (4)
+  c("e08", "escola", "Colegas de turma", ["coracao", "testemunho"], "\"Todos dizem a mesma coisa: ela chegou fria e não se abria com ninguém.\"", { so: 3 }),
+  c("e11", "escola", "Duas Pokébolas vazias", ["pokemon", "coracao"], "\"Bronzor. Kilowattrel. Quantas Pokébolas vazias bastam pra esta corte?\"", { so: 3, forte: true, regra: "duas", nota: "A nova cobertura precisa de 2 cartas." }),
+  c("e18", "escola", "Alfa não é desculpa", ["pokemon", "papel"], "\"Se um alfa é difícil até pra veterano, por que uma novata andava com um?\"", { so: 3 }),
+  c("e19", "escola", "Sofrer não é cuidar", ["coracao", "testemunho"], "\"Eu acredito que ela sofre. Mas sofrer depois não é cuidar antes.\"", { so: 3, forte: true, regra: "semEstrela", nota: "A nova cobertura não pode ser com estrela." }),
+  // ---------- Truques do Vulto (5): entram sozinhos junto com uma Alegação (TRUQUE_EM) e valem só nela
+  c("t1", "truque", "O Honchkrow", [], "\"Ele é treinado, Meritíssimo. Não sei o que deu nele.\"", { nota: "O Honchkrow rouba 1 carta da mão de cada jogador." }),
+  c("t3", "truque", "E tem mais!", [], "\"Ainda não terminei, colega.\"", { nota: "Nesta Alegação, o Vulto pode retrucar 2 vezes." }),
+  c("t4", "truque", "O tempo é curto", [], "\"Meritíssimo, a acusação está enrolando.\"", { nota: "Vocês têm 1 minuto pra cobrir esta Alegação. Passou, o juiz perde 1 de paciência." }),
+  c("t5", "truque", "Sente-se, Dr. Miles", [], "\"Quem depõe são eles, não o advogado.\"", { nota: "Nesta Alegação, o Miles não pode usar golpes." }),
+  c("t6", "truque", "Sem cochicho", [], "\"Estão combinando respostas, Meritíssimo!\"", { nota: "Nesta Alegação, ninguém combina jogada. Cada um decide sozinho." }),
 ];
+
+// em qual Alegação de cada ponto entra um Truque (o ponto 1 ensina o jogo, então não tem)
+export const TRUQUE_EM = { 2: [2, 3, 5], 3: [1, 4] };
+
+// ---------- quem pode depor (a cena: vault, "Tribunal - Testemunhas"). O repositório é PÚBLICO: aqui só vai o nome e a fala inicial.
+// O que cada um sabe, esconde ou mente fica no vault. lado: quem costuma chamar.
+export const TESTEMUNHAS = [
+  { id: "teca", nome: "Ranger Teca", lado: "rangers", fala: "Eu fui até a Academia pra tirar a licença dessa menina. Saí de lá com medo daquele buraco." },
+  { id: "miriam", nome: "Enfermeira Miriam", lado: "rangers", fala: "Eu cuido de quem chega, Meritíssimo. E naquela noite chegou gente muito machucada." },
+  { id: "jacq", nome: "Professor Jacq", lado: "rangers", fala: "Eu dava aula de Biologia e, nas horas vagas, ajudava na pesquisa da Profa. Sada. Pareciam só números." },
+  { id: "zavier", nome: "Professor Zavier", lado: "rangers", fala: "A Lyra é minha aluna. Tem muito talento. E eu sei bem o que talento sem apoio faz com uma pessoa." },
+  { id: "ludger", nome: "Ludger", lado: "rangers", fala: "Eu nem queria estar aqui. Da última vez que falei com essa escola, me mandaram embora." },
+  { id: "star", nome: "Alguém da Team Star", lado: "rangers", fala: "Tá, a gente morou lá embaixo. Uns meses. Isso é crime também?" },
+  { id: "pokemon", nome: "Um Pokémon, com o Lucario intérprete", lado: "rangers" },
+  { id: "clavell", nome: "Diretor Clavell", lado: "vulto", mentiras: 2, fala: "Dirijo esta Academia há muitos anos, Meritíssimo. Aquela descida foi fechada com grade e proteção. Nunca recebi pedido algum sobre aquele setor. Assim que soube do risco, mandei fechar tudo. Sempre fui transparente com esses alunos. E só soube que um Pokémon tinha morrido quando recebi este processo." },
+  { id: "jogador", nome: "Um dos jogadores", lado: "vulto" },
+  { id: "surpresa", nome: "Testemunha surpresa", lado: "vulto" },
+];
+export const testemunha = (id) => TESTEMUNHAS.find((t) => t.id === id);
 
 // Cartas da mesa: uma de cada por personagem. O texto vem do estado (escrito antes da sessão).
 export const PERSONAGENS = ["Lyra", "Noah", "Alexandre", "Dorazzo"];
 export const MESA = {
-  eu: { nome: "Eu vi", icones: ["testemunho"], titulo: "Uma lembrança da descida" },
   ela: { nome: "Ela mudou", icones: ["coracao"], titulo: "A Lyra cuidando de um Pokémon" },
-  poke: { nome: "Meu Pokémon estava lá", icones: ["pokemon"], titulo: "Chame o seu Pokémon pra depor", texto: "O Lucario intérprete traduz. O Pokémon só diz a verdade." },
 };
 export const idMesa = (tipo, pers) => `x-${tipo}-${pers.toLowerCase()}`;
 export const cartaMesa = (id) => {
