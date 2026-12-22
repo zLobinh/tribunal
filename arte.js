@@ -105,7 +105,7 @@ async function frente(k) {
   if (k.tipo === "alegacao") rot = `PONTO ${k.ponto}${k.cena ? " · CENA" : k.pesada ? " · PESADA" : ""}`;
   else if (k.tipo === "ataque") rot = k.pesada ? "ATAQUE · PESADO" : "ATAQUE";
   else if (k.forte) rot = "RETRUCA FORTE";
-  if (k.so) rot = k.pesada ? `ATAQUE PESADO · PONTO ${k.so}` : `${rot} · PONTO ${k.so}`;
+  if (k.so) { const p = Array.isArray(k.so) ? `PONTOS ${k.so.join(" E ")}` : `PONTO ${k.so}`; rot = k.pesada ? `ATAQUE PESADO · ${p}` : `${rot} · ${p}`; }
   const rotTam = rot.length > 17 ? [24, 2] : [30, rot.length > 14 ? 2.5 : 4];
   const fundo = escuro
     ? `<rect width="${W}" height="${H}" fill="#111017"/><rect width="${W}" height="${H}" fill="url(#penas)"/>`
@@ -259,7 +259,7 @@ const REGRAS = {
     ["game-icons:raven", "#ffc58a", "RETRUCA", "A resposta da escola, à cobertura ou ao Ataque de vocês."],
     ["game-icons:magnifying-glass", "#bfe3a3", "ATAQUE", "A cobrança de vocês: a escola prova ou perde uma Alegação."],
     ["game-icons:open-folder", "#f6df96", "ABERTURA E ARQUIVO", "Provas do Miles. A que está na Abertura, qualquer um de vocês pode usar."],
-    ["game-icons:oak-leaf", "#bfe3a3", "BARALHO", "Jogou, volta a ter 3 cartas. As que dizem PONTO 1, 2 ou 3 no rodapé saem quando ele acaba."],
+    ["game-icons:oak-leaf", "#bfe3a3", "BARALHO", "Convenceu, volta a ter 3 cartas. As que dizem PONTO no rodapé saem quando ele acaba."],
   ], pe: ["DOIS ÍCONES COM OU: VALE UM DELES", "A estrela vale qualquer ícone."] },
   "guia-depoimento": { titulo: "Depoimentos", cor: "verde", linhas: [
     ["1", "#f6df96", "CHAMEM", "Cada lado chama 1 testemunha por ponto. As cartas param enquanto ela fala."],

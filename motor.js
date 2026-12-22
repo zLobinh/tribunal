@@ -1,6 +1,6 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha } from "./cartas.js?v=17";
+import { CARTAS, ICONES, TRUQUE_EM, PERSONAGENS, carta, idMesa, DONO, testemunha, bate, valeNo } from "./cartas.js?v=17";
 import { avisoDe } from "./quadro.js?v=17";
 import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=17";
 import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=17";
@@ -83,17 +83,27 @@ function acertarCompras(st) {
 }
 // começo do ponto n: saem as provas exclusivas dos outros pontos (inclusive das mãos) e entram as deste
 function trocarProvas(st, n) {
-  const fica = (id) => !doBaralho(id) || !carta(id).so || carta(id).so === n;
+  const fica = (id) => !doBaralho(id) || !carta(id).so || valeNo(carta(id), n);
   for (const dono of Object.keys(st.maos)) st.maos[dono] = st.maos[dono].filter(fica);
   st.montes.jogadores = st.montes.jogadores.filter(fica);
-  st.montes.descJ = st.montes.descJ.filter((id) => !doBaralho(id) || !carta(id).so); // recomeçou o ponto: as dele voltam pro baralho
+  // recomeçou o ponto: as que estreiam nele voltam pro baralho. A que já foi usada num ponto anterior continua gasta
+  st.montes.descJ = st.montes.descJ.filter((id) => !doBaralho(id) || !carta(id).so || (valeNo(carta(id), n) && [].concat(carta(id).so)[0] !== n));
   const onde = new Set([...Object.values(st.montes).flat(), ...Object.values(st.maos).flat(), ...Object.keys(st.mesa)]);
-  const entram = CARTAS.filter((k) => doBaralho(k.id) && (!k.so || k.so === n) && !onde.has(k.id)).map((k) => k.id);
+  const entram = CARTAS.filter((k) => doBaralho(k.id) && valeNo(k, n) && !onde.has(k.id)).map((k) => k.id);
   st.montes.jogadores = embaralhar([...st.montes.jogadores, ...entram]);
   // o baralho do Vulto troca do mesmo jeito (o recesso já devolveu o descarte dele)
-  const serve = (id) => carta(id)?.tipo === "escola" && (!carta(id).so || carta(id).so === n);
+  const serve = (id) => carta(id)?.tipo === "escola" && valeNo(carta(id), n);
   st.maos.escola = (st.maos.escola ?? []).filter(serve);
   st.montes.escola = embaralhar(CARTAS.map((k) => k.id).filter((id) => serve(id) && !st.maos.escola.includes(id)));
+}
+// a abertura do ponto é fixa: a mesa começa com pelo menos 2 provas que batem de frente nela, com pessoas diferentes se der
+function garantirAbertura(st) {
+  const al = st.montes.alegacoes.at(-1), bar = st.montes.jogadores, tem = (p) => (st.maos[p] ?? []).filter((id) => bate(al, id)).length;
+  for (let i = 0; i < 2; i++) {
+    const donos = ligados(st).sort((a, b) => tem(a) - tem(b)); if (donos.reduce((s, p) => s + tem(p), 0) >= 2) return;
+    const boa = bar.findLastIndex((id) => bate(al, id)), dono = donos.find((p) => st.maos[p].some((id) => doBaralho(id) && !bate(al, id))); if (boa < 0 || !dono) return;
+    const m = st.maos[dono], sai = m.findLastIndex((id) => doBaralho(id) && !bate(al, id)); [m[sai], bar[boa]] = [bar[boa], m[sai]];
+  }
 }
 // ---------- a mão é do personagem, não da conexão: quem sai e volta pode chegar com outro código
 const donosDe = (st, pers, menos) => Object.keys(st.vinc).filter((x) => x !== menos && st.vinc[x] === pers).sort((a, b) => (st.maos[b]?.length ?? 0) - (st.maos[a]?.length ?? 0));
@@ -327,6 +337,7 @@ async function executar(p, deMestre) {
       st.cont = { ...(st.cont ?? { placar: 0 }), paciencia: 3, preparo: 3 };  // os dois são por ponto
       trocarProvas(st, n);
       for (const pid of ligados(st)) completar(st, "jogadores", pid);
+      garantirAbertura(st);
       completar(st, "escola", "escola");
       const ab = st.montes.arquivo.pop();
       if (ab) st.mesa[ab] = { face: true, pos: naCena(st.ancora, "abertura") };

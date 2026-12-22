@@ -1,9 +1,9 @@
 // Tribunal: os botões do mestre. Mudam com o momento do julgamento, e são os mesmos no mapa (embaixo do quadro) e no painel.
 // No mapa são itens LOCAIS: só o mestre vê. Clicar = selecionar só aquele item.
 import { TAG, pedir } from "./comum.js?v=17";
-import { carta } from "./cartas.js?v=17";
+import { carta, bate, BATE } from "./cartas.js?v=17";
 import { depoente, impedeProtesto, opcoesAlegacao, naMesa, ultimaCobertura } from "./golpes.js?v=17";
-import { ESCALA, QUADRO, bandeja } from "./layout.js?v=17";
+import { ESCALA, QUADRO, bandeja, ligados } from "./layout.js?v=17";
 import { lerFalas, mexer, SINAL_FALAS } from "./falas.js?v=17";
 
 const PAPEL = "botaoMestre";
@@ -39,7 +39,7 @@ export function linhas(st) {
   else if (st.ponto && !st.fim) {
     if (ataque) r.push({ tit: `ATAQUE NA MESA: ${carta(ataque).nome}`, bs: [b("m-vulto", "O VULTO RESPONDE", "roxo", P("vulto")), ...convence, b("m-perde", "ELE PERDE UMA ALEGAÇÃO", "verde", P("perdeAlegacao"))] });
     const ops = opcoesAlegacao(st);
-    if (ops.length) r.push({ tit: "PRÓXIMA ALEGAÇÃO DO VULTO", bs: ops.map((id, i) => b(`m-alega${i}`, carta(id).nome.toUpperCase(), "roxo", P("porAlegacao", { carta: id }))) });
+    if (ops.length) r.push({ tit: "PRÓXIMA ALEGAÇÃO (nº: provas nas mãos que batem de frente)", bs: ops.map((id, i) => b(`m-alega${i}`, carta(id).nome.toUpperCase() + (BATE[id] ? ` (${ligados(st).flatMap((p) => st.maos[p] ?? []).filter((c) => bate(id, c)).length})` : ""), "roxo", P("porAlegacao", { carta: id }))) });
   }
   const prox2 = !st.ponto ? 1 : st.fim && st.ponto < 3 ? st.ponto + 1 : 0;
   if (prox2) r.push({ tit: st.fim ? `O PONTO ${st.ponto} FOI ${st.fim === "rangers" ? "DOS RANGERS" : "DA ESCOLA"}` : "O JULGAMENTO", bs: [b("m-ponto", `INICIAR PONTO ${prox2}`, "verde", P("iniciarPonto", { n: prox2 }))] });
