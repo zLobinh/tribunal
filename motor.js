@@ -5,7 +5,7 @@ import { avisoDe } from "./quadro.js?v=16";
 import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=16";
 import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=16";
 import { chegou, mexer } from "./falas.js?v=16";
-import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES } from "./layout.js?v=16";
+import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=16";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -569,13 +569,13 @@ export async function sincronizar(st) {
 }
 function figurasDaSala(st) {
   const r = new Map(); if (st.semFiguras) return r;
-  const por = (q, foto, [x, y, alt], nome, z) => r.set(q, { url: urlFigura(foto), w: foto.w ?? 360, h: foto.h ?? 440, alt: foto.w ? Math.min(alt, (alt * 1.1 * foto.h) / foto.w) : alt, pos: { x: st.ancora.x + x * ESCALA, y: st.ancora.y + y * ESCALA }, nome, z });
+  const por = (q, foto, [x, y], nome, z, alt = alturaDe(foto, z < 2)) => r.set(q, { url: urlFigura(foto), w: foto.w ?? 360, h: foto.h ?? 440, alt: foto.w ? Math.min(alt, (alt * 1.1 * foto.h) / foto.w) : alt, pos: { x: st.ancora.x + x * ESCALA, y: st.ancora.y + y * ESCALA }, nome, z });
   const d = st.depo, t = depoente(d);
   por("juiz", "juiz", LUGARES.juiz, "o juiz", 1); por("vulto", "vulto", LUGARES.vulto, "Dr. Vulto", 3);
   if (d?.id !== "clavell") por("clavell", "clavell", LUGARES.cliente, "Diretor Clavell", 2);
   if (t?.foto) por("testemunha", t.foto, LUGARES.testemunha, t.nome, 1);
   const time = ["Miles", ...PERSONAGENS.filter((n) => ligados(st).some((pid) => st.vinc[pid] === n))];
-  time.forEach((n, i) => por(n, n.toLowerCase(), LUGARES.rangers(i), n, 2 + i));
+  time.forEach((n, i) => por(n, n.toLowerCase(), LUGARES.rangers(i, time.length), n, 10 - i)); // o Miles na frente
   return r;
 }
 async function sincronizarUmaVez(st) {
@@ -633,8 +633,8 @@ async function sincronizarUmaVez(st) {
   }
   // os personagens na sala: juiz, Miles, Vulto e o cliente dele, quem está ligado agora e quem está depondo
   const quer = figurasDaSala(st), figs = por((x) => x.papel === "figura");
-  for (const it of figs) { const f = quer.get(it.metadata[TAG].q); if (!f || it.image.url !== f.url || Math.hypot(it.position.x - f.pos.x, it.position.y - f.pos.y) > 1) apagar.push(it.id); else quer.delete(it.metadata[TAG].q); }
-  for (const [q, f] of quer) novos.push(await imagem(f.url, f.w, f.h, (f.alt * f.w) / f.h * ESCALA, { pos: f.pos, offset: { x: f.w / 2, y: f.h }, locked: true, semClique: true, nome: `Tribunal: ${f.nome}`, meta: meta({ papel: "figura", q }), z: f.z }));
+  for (const it of figs) { const f = quer.get(it.metadata[TAG].q); if (!f || it.image.url !== f.url || it.metadata[TAG].alt !== f.alt || Math.hypot(it.position.x - f.pos.x, it.position.y - f.pos.y) > 1) apagar.push(it.id); else quer.delete(it.metadata[TAG].q); }
+  for (const [q, f] of quer) novos.push(await imagem(f.url, f.w, f.h, (f.alt * f.w) / f.h * ESCALA, { pos: f.pos, offset: { x: f.w / 2, y: f.h }, locked: true, semClique: true, nome: `Tribunal: ${f.nome}`, meta: meta({ papel: "figura", q, alt: f.alt }), z: f.z }));
   // cartas na mesa
   const naMesa = por((x) => x.papel === "carta");
   for (const it of naMesa) {
