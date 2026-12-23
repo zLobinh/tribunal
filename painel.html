@@ -267,7 +267,7 @@ function desenhar() {
       for (const [sub, rot] of [["ela", "Ela mudou"]]) {
         const id = idMesa(sub, n), d = document.createElement("div");
         d.innerHTML = `<label>${n} · ${rot}</label>`;
-        const a = document.createElement("textarea"); a.value = st?.textos?.[id] ?? ""; a.placeholder = "um momento da Lyra cuidando de um Pokémon";
+        const a = document.createElement("textarea"); a.value = st?.textos?.[id] ?? ""; a.placeholder = "o que o personagem acha da Lyra hoje";
         a.onchange = () => pedir(OBR, "texto", { id, txt: a.value });
         d.append(a); t.append(d);
       }

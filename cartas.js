@@ -170,7 +170,7 @@ export const testemunha = (id) => TESTEMUNHAS.find((t) => t.id === id);
 // Cartas da mesa: uma de cada por personagem. O texto vem do estado (escrito antes da sessão).
 export const PERSONAGENS = ["Lyra", "Noah", "Alexandre", "Dorazzo"];
 export const MESA = {
-  ela: { nome: "Ela mudou", icones: ["coracao"], titulo: "A Lyra cuidando de um Pokémon" },
+  ela: { nome: "Ela mudou", icones: ["coracao"], titulo: "Depoimento sobre a Lyra" },
 };
 export const idMesa = (tipo, pers) => `x-${tipo}-${pers.toLowerCase()}`;
 export const cartaMesa = (id) => {
