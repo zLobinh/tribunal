@@ -1,5 +1,5 @@
 // Tribunal: coisas usadas por todas as janelas.
-import { carta } from "./cartas.js?v=18";
+import { carta } from "./cartas.js?v=19";
 
 export const TAG = "futuropoke/tribunal";        // metadata da cena (estado) e dos itens
 export const CANAL = "futuropoke.tribunal/cmd";  // pedidos pro motor (roda no mestre)

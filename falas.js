@@ -1,7 +1,7 @@
 // Tribunal: as falas escritas (Alegação, Retruca, Truque, testemunha) esperam o mestre.
 // A fila vive só no navegador do mestre: ele lê com calma, mostra pra mesa quando quiser e tira quando quiser.
 // O localStorage é o mesmo pro fundo e pro painel, então os dois enxergam a mesma fila.
-import { AVISO } from "./comum.js?v=18";
+import { AVISO } from "./comum.js?v=19";
 
 const CHAVE = "futuropoke.tribunal/falas";
 export const SINAL_FALAS = "futuropoke.tribunal/falas-mudou";

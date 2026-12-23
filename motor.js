@@ -1,11 +1,11 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, PERSONAGENS, carta, idMesa, DONO, testemunha, valeNo } from "./cartas.js?v=18";
-import { avisoDe } from "./quadro.js?v=18";
-import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=18";
-import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=18";
-import { chegou, mexer } from "./falas.js?v=18";
-import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=18";
+import { CARTAS, ICONES, PERSONAGENS, carta, idMesa, DONO, testemunha, valeNo } from "./cartas.js?v=19";
+import { avisoDe } from "./quadro.js?v=19";
+import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=19";
+import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=19";
+import { chegou, mexer } from "./falas.js?v=19";
+import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=19";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -188,7 +188,7 @@ async function limpar(st) {
 }
 function fecharPonto(st, quem, txt) {
   st.fim = quem; delete st.protesto; delete st.depo;
-  if (quem === "rangers") st.cont.placar = Math.min(3, (st.cont.placar ?? 0) + 1);
+  if (quem === "rangers") { st.cont.placar = Math.min(3, (st.cont.placar ?? 0) + 1); (st.ganhos ??= {})[st.ponto] = true; }
   avisar(`${txt} ${quem === "rangers" ? "Ponto dos Rangers!" : "Ponto da escola!"}`, quem === "rangers" ? "SUCCESS" : "WARNING", "ALL", { t: "faixa", titulo: quem === "rangers" ? "Ponto dos Rangers!" : "Ponto da escola!", lado: quem === "rangers" ? "rangers" : "vulto", txt: `${txt} Placar: ${st.cont.placar ?? 0} de 3.` });
 }
 const perderPaciencia = (st) => { st.cont.paciencia = Math.max(0, (st.cont.paciencia ?? 3) - 1); return sobrouPaciencia(st); };
@@ -344,6 +344,7 @@ async function executar(p, deMestre) {
       st.montes.alegacoes = alegacoesDoPonto(n);
       st.ponto = n; st.nAleg = 0; st.retrucas = 0; st.semRetruca = false; st.ultimaE = null; delete st.usadas; delete st.depo; st.depos = {};
       st.cont = { ...(st.cont ?? { placar: 0 }), paciencia: 3, preparo: 3 };  // os dois são por ponto
+      if (st.ganhos?.[n]) { st.cont.placar = Math.max(0, (st.cont.placar ?? 0) - 1); delete st.ganhos[n]; } // refazendo um ponto já ganho: a vitória antiga sai do placar
       trocarProvas(st, n);
       for (const pid of ligados(st)) completar(st, "jogadores", pid);
       completar(st, "escola", "escola");

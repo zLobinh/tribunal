@@ -38,7 +38,7 @@ S.desenhar = () => { // o mapa, bem simples: só as imagens
   if (S.foco) { const [fx, fy, fw] = S.foco, z = innerWidth / fw; m.style.transform = `scale(${z}) translate(${-fx}px,${-fy}px)`; return; }
   const x0 = 3 * 540 * 2, W = x0 + 1560 * 2, z = Math.min(innerWidth / W, innerHeight / 3400); m.style.transform = `scale(${z}) translate(${x0}px,280px)`;
 };
-const { estadoNovo } = await import("/motor.js?v=18");
+const { estadoNovo } = await import("/motor.js?v=19");
 S.cena.meta[TAG] = estadoNovo({ ancora: { x: 0, y: 0 }, vinc: { p1: "Lyra", p2: "Noah" } });
 for (const p of P) await janela(p.id, "fundo.html", "fundo");
 S.pronta = true;
