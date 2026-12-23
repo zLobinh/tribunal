@@ -109,13 +109,13 @@
     <div class="linha"><select id="dMonte"><option value="arquivo">do Arquivo do Miles</option><option value="jogadores">do baralho dos jogadores</option><option value="escola">das defesas da escola</option></select>
       <span>pra</span><select id="dPara"></select><button id="bDar">DAR</button></div>
   </section>
-  <section><h2>CARTAS DA MESA</h2><div class="peq">O que cada jogador escreveu antes da sessão. Salva sozinho.</div><div id="textos"></div>
+  <section><h2>CARTAS DA MESA</h2><div class="peq">O que cada jogador escreveu antes da sessão. Salva sozinho. Se for grande, a carta mostra só o começo: pra ler inteiro, Ampliar (botão direito na carta).</div><div id="textos"></div>
     <div class="linha"><button id="eEla">ENTREGAR "ELA MUDOU"</button></div>
   </section>
 </div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "19");
+const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "20");
 const { TAG, pedir } = await import(`./comum.js?v=${V}`);
 const { PERSONAGENS, idMesa, CARTAS, TESTEMUNHAS, testemunha, carta } = await import(`./cartas.js?v=${V}`);
 const CONT = [["placar", "Placar dos Rangers", 3], ["paciencia", "Paciência do juiz", 3], ["preparo", "Preparo", 3]];

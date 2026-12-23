@@ -1,5 +1,5 @@
 // Tribunal: coisas usadas por todas as janelas.
-import { carta } from "./cartas.js?v=19";
+import { carta } from "./cartas.js?v=20";
 
 export const TAG = "futuropoke/tribunal";        // metadata da cena (estado) e dos itens
 export const CANAL = "futuropoke.tribunal/cmd";  // pedidos pro motor (roda no mestre)
@@ -32,6 +32,40 @@ export const urlBandeja = (st, dono) => (st?.base ? `${st.base}${bandejaId(dono)
 export async function pedir(OBR, acao, dados = {}) {
   const quem = await OBR.player.getId();
   await OBR.broadcast.sendMessage(CANAL, { acao, quem, ...dados }, { destination: "ALL" });
+}
+
+// o texto que o jogador escreveu ("Ela mudou"), dentro do papel da carta: a letra encolhe até 17 e, se ainda não couber, corta e manda ampliar.
+// Devolve o que mostrar, o tamanho da letra e a caixa em relação ao centro da carta (na cena: 300 x 420)
+let lapis = null;
+export function textoDaCarta(txt) {
+  const caixa = { dx: -118, dy: -86, w: 236, h: 240 }, alt = 1.2, fim = "… (amplie pra ler)";
+  lapis ??= document.createElement("canvas").getContext("2d");
+  const linhas = (t, s) => {
+    lapis.font = `500 ${s}px Roboto, Arial, sans-serif`;
+    const max = caixa.w * 0.95, larg = (x) => lapis.measureText(x).width; let n = 0;
+    for (const par of t.split("\n")) {
+      let atual = ""; n++;
+      for (const p of par.split(/\s+/)) {
+        const junto = atual ? `${atual} ${p}` : p;
+        if (larg(junto) <= max) { atual = junto; continue; }
+        if (atual) n++;
+        n += Math.max(0, Math.ceil(larg(p) / max) - 1); atual = p;   // palavra maior que a linha
+      }
+    }
+    return n;
+  };
+  const cabe = (t, s) => linhas(t, s) * s * alt <= caixa.h;
+  for (let s = 22; s >= 17; s--) if (cabe(txt, s)) return { txt, s, alt, ...caixa };
+  let a = 0, b = txt.length;                                          // o maior começo que cabe junto com o aviso
+  while (a < b) { const m = Math.ceil((a + b) / 2); if (cabe(txt.slice(0, m).trimEnd() + fim, 17)) a = m; else b = m - 1; }
+  return { txt: txt.slice(0, a).replace(/\s+\S*$/, "") + fim, s: 17, alt, ...caixa };
+}
+// a carta grande na tela. A que tem texto escrito abre do tamanho da tela, e o texto vem inteiro
+export async function ampliarCarta(OBR, st, id) {
+  let h = 616;
+  if (st.textos?.[id]) try { h = Math.max(616, Math.min(920, Math.round(await OBR.viewport.getHeight()) - 60)); } catch {}
+  const url = new URL(`ver.html?v=20&id=${encodeURIComponent(id)}&u=${encodeURIComponent(urlFrente(st, id))}`, document.baseURI).href;
+  return OBR.modal.open({ id: "futuropoke.tribunal/ver", url, width: Math.round((h * 440) / 616), height: h });
 }
 
 // quem é quem: id do jogador -> personagem

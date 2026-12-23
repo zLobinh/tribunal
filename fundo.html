@@ -7,7 +7,7 @@
       // No mestre, também liga o motor (que mexe no estado e nos itens).
       import OBR, * as SDK from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
       // a versão vem de versao.json, lido sem cache: assim uma atualização no GitHub chega sem esperar o cache do navegador
-      const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "19");
+      const V = await fetch(new URL("versao.json?t=" + Date.now(), location.href), { cache: "no-store" }).then((r) => r.json()).then((j) => String(j.v)).catch(() => "20");
       const { TAG, POPOVER_MAO, pedir } = await import(`./comum.js?v=${V}`);
       // o painel pergunta que versão está rodando (responde uma vez por extensão instalada: duas respostas = instalada duas vezes)
       OBR.broadcast.onMessage("futuropoke.tribunal/versao?", () => OBR.broadcast.sendMessage("futuropoke.tribunal/versao", { V, origem: location.origin }, { destination: "LOCAL" }));
@@ -41,11 +41,10 @@
           });
           const cartaDe = (it) => it.metadata[TAG].carta;
           const ampliar = async (it) => {
-            const { urlFrente } = await import(`./comum.js?v=${V}`);
+            const { ampliarCarta } = await import(`./comum.js?v=${V}`);
             const st = (await OBR.scene.getMetadata())[TAG], id = cartaDe(it), face = st?.mesa?.[id]?.face;
             if (!st || !face) return;
-            const url = new URL(`ver.html?id=${encodeURIComponent(id)}&u=${encodeURIComponent(urlFrente(st, id))}&t=${encodeURIComponent(st.textos?.[id] ?? "")}`, location.href).href;
-            OBR.modal.open({ id: "futuropoke.tribunal/ver", url, width: 440, height: 616 });
+            await ampliarCarta(OBR, st, id);
           };
           await menu("ampliar", "Ampliar", "icone", [k("carta")], ampliar, null, "Z");
           await menu("virar", "Virar", "virar", [k("carta")], (it) => pedir(OBR, "virar", { carta: cartaDe(it) }), null, "E", true);
@@ -73,10 +72,9 @@
           const donoDe = (it) => it.metadata[TAG].dono; // o mestre vê várias mãos: a própria carta diz de quem é
           const ampliarMao = async (it) => {
             const st = (await OBR.scene.getMetadata())[TAG], id = doLeque(it); if (!st) return;
-            const url = new URL(`ver.html?id=${encodeURIComponent(id)}&u=${encodeURIComponent(urlFrenteMao(st, id))}&t=${encodeURIComponent(st.textos?.[id] ?? "")}`, location.href).href;
-            OBR.modal.open({ id: "futuropoke.tribunal/ver", url, width: 440, height: 616 });
+            await ampliarDaMao(OBR, st, id);
           };
-          const { urlFrente: urlFrenteMao } = await import(`./comum.js?v=${V}`);
+          const { ampliarCarta: ampliarDaMao } = await import(`./comum.js?v=${V}`);
           await menu("mao-ampliar", "Ampliar", "icone", [k("maoLocal")], ampliarMao);
           await menu("mao-botao", "Apertar", "icone", [k("maoLocalBotao")], (it) => apertar(it.metadata[TAG].botao));
           await menu("mostrar", "Mostrar como prova do PROTESTO", "arquivo", [k("carta")], (it) => pedir(OBR, "mostrar", { carta: cartaDe(it) }));

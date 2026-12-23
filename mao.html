@@ -45,7 +45,7 @@
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const V = new URL(location.href).searchParams.get("v") ?? "1";
-const { TAG, POPOVER_MAO, urlFrente, pedir, nomeDe } = await import(`./comum.js?v=${V}`);
+const { TAG, POPOVER_MAO, urlFrente, pedir, nomeDe, ampliarCarta } = await import(`./comum.js?v=${V}`);
 const { carta } = await import(`./cartas.js?v=${V}`);
 const $ = (s) => document.querySelector(s);
 const ALTURA = 340, MINI = 48;
@@ -120,8 +120,7 @@ function dica() {
 }
 
 function ampliar(id) {
-  const txt = st.textos?.[id] ?? "";
-  OBR.modal.open({ id: "futuropoke.tribunal/ver", url: new URL(`ver.html?id=${encodeURIComponent(id)}&u=${encodeURIComponent(urlFrente(st, id))}&t=${encodeURIComponent(txt)}`, location.href).href, width: 440, height: 616 });
+  ampliarCarta(OBR, st, id);
 }
 
 $("#bComprar").onclick = () => aba === "escola" ? pedir(OBR, "comprar", { monte: "escola", para: "escola" }) : pedir(OBR, "comprar", { monte: "jogadores", para: aba });

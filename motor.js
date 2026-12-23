@@ -1,11 +1,11 @@
 // Tribunal: o motor. Roda SÓ no navegador do mestre (fundo.html). Recebe os pedidos de todo mundo,
 // mexe no estado (metadata da cena) e mantém os itens do tapete iguais ao estado.
-import { CARTAS, ICONES, PERSONAGENS, carta, idMesa, DONO, testemunha, valeNo } from "./cartas.js?v=19";
-import { avisoDe } from "./quadro.js?v=19";
-import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura } from "./comum.js?v=19";
-import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=19";
-import { chegou, mexer } from "./falas.js?v=19";
-import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=19";
+import { CARTAS, ICONES, PERSONAGENS, carta, idMesa, DONO, testemunha, valeNo } from "./cartas.js?v=20";
+import { avisoDe } from "./quadro.js?v=20";
+import { TAG, CANAL, AVISO, BASE, urlFrente, urlVerso, urlVersoMonte, nomeDe, NOME_MONTE, QUESTAO, urlFigura, textoDaCarta } from "./comum.js?v=20";
+import { GOLPES, impede, impedeProtesto, retrucaNaMesa, pedeAgora, depoente, ultimaCobertura } from "./golpes.js?v=20";
+import { chegou, mexer } from "./falas.js?v=20";
+import { ESCALA, CARTA, SALA, TAPETE, FAIXA, MESA_SLOTS, MONTES, GUIA, GUIAS, naCena, CONTADORES_SALA, donosDoMestre, ligados, linhaEm, LUGARES, alturaDe } from "./layout.js?v=20";
 
 let OBR, SDK, fila = Promise.resolve(), ultimaPos = new Map(), sincronizando = false;
 
@@ -586,7 +586,7 @@ async function imagem(url, w, h, escalaDesenho, opts) {
 }
 function texto(txt, pos, opts = {}) {
   return SDK.buildText().textType("PLAIN").plainText(txt).position(pos).width(opts.w ?? 300).height(opts.h ?? 80)
-    .fontSize(opts.s ?? 56).fontWeight(opts.peso ?? 700).fontFamily(opts.fonte ?? "Roboto").textAlign(opts.al ?? "CENTER").textAlignVertical(opts.av ?? "TOP")
+    .fontSize(opts.s ?? 56).lineHeight(opts.lh ?? 1.5).fontWeight(opts.peso ?? 700).fontFamily(opts.fonte ?? "Roboto").textAlign(opts.al ?? "CENTER").textAlignVertical(opts.av ?? "TOP")
     .fillColor(opts.cor ?? "#f6df96").strokeColor(opts.borda ?? "#000000").strokeWidth(opts.bw ?? 0).layer(opts.layer ?? "TEXT")
     .locked(true).disableHit(true).metadata(opts.meta).visible(opts.visible !== false).build();
 }
@@ -678,18 +678,25 @@ async function sincronizarUmaVez(st) {
     if (it.image.url !== url) muda.set(it.id, { url, nome: info.face ? carta(id).nome : "Carta virada" });
   }
   const temItem = new Set(naMesa.map((i) => i.metadata[TAG].carta));
+  const foraDoLugar = (t, dela, txt) => { const c = textoDaCarta(txt); return Math.hypot(t.position.x - dela.position.x - c.dx, t.position.y - dela.position.y - c.dy) > 2; };
+  const escrever = (id, itemId, p) => {
+    const txt = carta(id)?.tipo === "mesa" ? st.textos[id] : null; if (!txt) return;
+    const c = textoDaCarta(txt);
+    novos.push({ ...texto(c.txt, { x: p.x + c.dx, y: p.y + c.dy }, { w: c.w, h: c.h, s: c.s, lh: c.alt, peso: 500, cor: "#2d2210", al: "LEFT", visible: st.mesa[id].face, meta: meta({ papel: "texto", carta: id, txt }) }), attachedTo: itemId, layer: "TEXT" });
+  };
   for (const [id, info] of Object.entries(st.mesa)) {
     if (temItem.has(id)) continue;
     const it = await imagem(info.face ? urlFrente(st, id) : urlVerso(st, id), 600, 840, dpiCarta.cena, { pos: info.pos, nome: info.face ? carta(id).nome : "Carta virada", meta: meta({ papel: "carta", carta: id }) });
     novos.push(it); ultimaPos.set(it.id, { ...info.pos });
-    if (carta(id)?.tipo === "mesa" && st.textos[id]) {
-      novos.push({ ...texto(st.textos[id], { x: info.pos.x - 125, y: info.pos.y - 50 }, { w: 250, h: 220, s: 22, peso: 500, cor: "#2d2210", al: "LEFT", fonte: "Roboto", meta: meta({ papel: "texto", carta: id }) }), attachedTo: it.id, layer: "TEXT" });
-    }
+    escrever(id, it.id, info.pos);
   }
   // textos das cartas da mesa: some quando a carta vira
   for (const t of por((x) => x.papel === "texto")) {
     const info = st.mesa[t.metadata[TAG].carta];
-    if (!info) apagar.push(t.id); else if (t.visible !== info.face) muda.set(t.id, { visible: info.face });
+    const novo = st.textos[t.metadata[TAG].carta], dela = naMesa.find((i) => i.metadata[TAG].carta === t.metadata[TAG].carta);
+    if (!info) apagar.push(t.id);
+    else if (t.metadata[TAG].txt !== novo || (dela && foraDoLugar(t, dela, novo))) { apagar.push(t.id); if (dela) escrever(t.metadata[TAG].carta, dela.id, dela.position); } // corrigiram o texto no painel, ou a carta andou sem ele
+    else if (t.visible !== info.face) muda.set(t.id, { visible: info.face });
   }
 
   if (apagar.length) await OBR.scene.items.deleteItems(apagar);
@@ -752,6 +759,7 @@ async function aoMudarItens(itens) {
     if (melhor?.startsWith("cob") && antes && carta(m.carta)?.tipo === "arquivo" && Math.hypot(antes.x - ab.x, antes.y - ab.y) < 90) enfileirar({ acao: "usouAbertura", carta: m.carta, por }, true);
   }
   if (ajustes.length) await OBR.scene.items.updateItems(ajustes.map((a) => a[0]), (its) => { for (const it of its) { const a = ajustes.find((x) => x[0] === it.id); it.position = a[1]; } });
+  if (itens.some((i) => ajustes.some((a) => a[0] === i.id) && carta(i.metadata[TAG].carta)?.tipo === "mesa")) await sincronizar(st); // o texto escrito encaixa junto
   for (const id of descartes) enfileirar({ acao: "descartar", carta: id }, true);
 }
 

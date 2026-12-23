@@ -2,10 +2,10 @@
 // Roda no navegador de TODO MUNDO (fundo.html). As cartas da mão são itens LOCAIS: só quem olha vê.
 // O jogador vê a própria mão. O mestre vê a da escola e, abaixo, uma linha por jogador.
 // Arrastar uma carta da mão pra mesa = jogar. A volta (mesa -> mão) é tratada no motor, que vê quem arrastou.
-import { TAG, urlFrente, urlBandeja, pedir, nomeDe } from "./comum.js?v=19";
-import { carta } from "./cartas.js?v=19";
-import { GOLPES, impede, impedeProtesto } from "./golpes.js?v=19";
-import { ESCALA, CARTA, BOTAO, BOTOES, LADO_BOTAO, QUADRO, bandeja, donosDoMestre, linhaEm } from "./layout.js?v=19";
+import { TAG, urlFrente, urlBandeja, pedir, nomeDe, textoDaCarta } from "./comum.js?v=20";
+import { carta } from "./cartas.js?v=20";
+import { GOLPES, impede, impedeProtesto } from "./golpes.js?v=20";
+import { ESCALA, CARTA, BOTAO, BOTOES, LADO_BOTAO, QUADRO, bandeja, donosDoMestre, linhaEm } from "./layout.js?v=20";
 
 const PAPEL = "maoLocal";
 let OBR, SDK, eu = null, gm = false, st = null, pos = new Map(), pedidos = new Set(), fila = Promise.resolve();
@@ -48,7 +48,7 @@ export async function apertar(b) {
   if (b === "protesto") return pedir(OBR, "protestar", { lado: gm ? "vulto" : "rangers" });
   if (gm && (b === "aceito" || b === "negado")) return pedir(OBR, "protesto", { certo: b === "aceito" });
 }
-export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=19", document.baseURI).href, width: 540, height: 660 });
+export const abrirMiles = (O) => O.modal.open({ id: "futuropoke.tribunal/miles", url: new URL("miles.html?v=20", document.baseURI).href, width: 540, height: 660 });
 
 async function sincronizar() {
   const locais = await OBR.scene.local.getItems((i) => i.metadata?.[TAG]?.papel?.startsWith?.(PAPEL));
@@ -94,20 +94,25 @@ async function sincronizar() {
     const q = querido.get(it.metadata[TAG].carta);
     if (!q || q.dono !== it.metadata[TAG].dono) { apagar.push(it.id); pos.delete(it.id); porCarta.delete(it.metadata[TAG].carta); }
   }
+  // o texto escrito é refeito se mudou no painel, se a carta dele foi trocada ou se ela saiu do lugar
+  const porTexto = (id, itemId, p) => {
+    const txt = carta(id)?.tipo === "mesa" ? st.textos?.[id] : null, c = txt && textoDaCarta(txt); let tem = false;
+    for (const t of textos) if (t.metadata[TAG].carta === id) { if (txt && !tem && t.metadata[TAG].txt === txt && t.attachedTo === itemId && Math.hypot(t.position.x - p.x - c.dx, t.position.y - p.y - c.dy) < 2) tem = true; else apagar.push(t.id); }
+    if (!txt || tem) return;
+    novos.push({ ...SDK.buildText().textType("PLAIN").plainText(c.txt).position({ x: p.x + c.dx, y: p.y + c.dy }).width(c.w).height(c.h)
+      .fontSize(c.s).lineHeight(c.alt).fontWeight(500).fontFamily("Roboto").textAlign("LEFT").fillColor("#2d2210").layer("TEXT").locked(true).disableHit(true)
+      .metadata(meta({ papel: PAPEL + "Texto", carta: id, txt })).build(), attachedTo: itemId });
+  };
   for (const t of textos) if (!querido.has(t.metadata[TAG].carta)) apagar.push(t.id);
   for (const [id, { dono, p }] of querido) {
     const ja = porCarta.get(id);
-    if (ja) { pos.set(ja.id, p); if (Math.hypot(ja.position.x - p.x, ja.position.y - p.y) > 1) mover.set(ja.id, p); continue; }
+    if (ja) { porTexto(id, ja.id, p); pos.set(ja.id, p); if (Math.hypot(ja.position.x - p.x, ja.position.y - p.y) > 1) mover.set(ja.id, p); continue; }
     const k = carta(id), larg = CARTA.w * ESCALA;
     const it = await imagem(urlFrente(st, id), 600, 840, larg, p, { x: 300, y: 420 }, `${k?.nome ?? id} (arraste pra mesa pra jogar)`, meta({ carta: id, dono }));
     novos.push(it); pos.set(it.id, p);
-    if (k?.tipo === "mesa" && st.textos?.[id]) {
-      novos.push({ ...SDK.buildText().textType("PLAIN").plainText(st.textos[id]).position({ x: p.x - 125, y: p.y - 50 }).width(250).height(220)
-        .fontSize(22).fontWeight(500).fontFamily("Roboto").textAlign("LEFT").fillColor("#2d2210").layer("TEXT").locked(true).disableHit(true)
-        .metadata(meta({ papel: PAPEL + "Texto", carta: id })).build(), attachedTo: it.id });
-    }
+    porTexto(id, it.id, p);
   }
-  if (apagar.length) await OBR.scene.local.deleteItems(apagar);
+  if (apagar.length) await OBR.scene.local.deleteItems([...new Set(apagar)]);
   if (mover.size) await OBR.scene.local.updateItems([...mover.keys()], (its) => {
     for (const it of its) { const m = mover.get(it.id); it.position = { x: m.x, y: m.y }; if (m.url) it.image.url = m.url; }
   });
@@ -136,6 +141,7 @@ async function aoMudar(itens) {
     }), 2500);
   }
   if (voltar.length) await OBR.scene.local.updateItems(voltar.map((v) => v[0]), (its) => { for (const x of its) x.position = voltar.find((v) => v[0] === x.id)[1]; });
+  if (itens.some((i) => voltar.some((v) => v[0] === i.id) && carta(i.metadata[TAG].carta)?.tipo === "mesa")) await sincronizar(); // o texto volta junto
 }
 
 const enfileirar = (f) => (fila = fila.then(f).catch((e) => console.error("[tribunal] mão", e)));

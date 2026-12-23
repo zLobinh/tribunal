@@ -4,15 +4,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; height: 100%; background: transparent; display: flex; align-items: center; justify-content: center; }
-  #c { position: relative; width: 420px; height: 588px; cursor: pointer; }
+  #c { position: relative; height: min(95.5vh, 133.6vw); aspect-ratio: 420 / 588; cursor: pointer; }
   #c img { width: 100%; height: 100%; border-radius: 26px; box-shadow: 0 12px 30px #000c; }
-  #t { position: absolute; left: 40px; right: 36px; top: 205px; bottom: 80px; font: 600 38px/1.12 Caveat; color: #2d2210; overflow: hidden; }
+  #t { position: absolute; left: 7%; right: 7%; top: 28.8%; bottom: 12%; font: 600 38px/1.12 Caveat; color: #2d2210; overflow: hidden auto; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; }
 </style></head>
 <body><div id="c" title="Clique pra fechar"><img id="i" alt=""><div id="t"></div></div>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const q = new URL(location.href).searchParams;
 document.getElementById("i").src = q.get("u");
-document.getElementById("t").textContent = q.get("t") ?? "";
-OBR.onReady(() => { document.getElementById("c").onclick = () => OBR.modal.close("futuropoke.tribunal/ver"); });
+// o texto vem da cena, não do endereço: texto grande não cabe num link. A letra encolhe até 22; se ainda sobrar texto, rola
+const t = document.getElementById("t");
+async function escrever(txt) {
+  t.textContent = txt; await document.fonts.load("600 38px Caveat", txt.slice(0, 50)).catch(() => {});
+  for (let s = 38; s >= 22; s--) { t.style.fontSize = s + "px"; if (t.scrollHeight <= t.clientHeight) break; }
+}
+OBR.onReady(async () => {
+  escrever((await OBR.scene.getMetadata())["futuropoke/tribunal"]?.textos?.[q.get("id")] ?? ""); document.getElementById("c").onclick = () => OBR.modal.close("futuropoke.tribunal/ver"); });
 </script></body></html>

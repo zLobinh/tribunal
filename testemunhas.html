@@ -39,7 +39,7 @@
 </form>
 <script type="module">
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const V = new URL(location.href).searchParams.get("v") ?? "19";
+const V = new URL(location.href).searchParams.get("v") ?? "20";
 const { pedir, urlFigura } = await import(`./comum.js?v=${V}`), { TESTEMUNHAS, FOTOS } = await import(`./cartas.js?v=${V}`), { lerMinhas, salvarMinhas } = await import(`./quadro.js?v=${V}`);
 const $ = (s) => document.querySelector(s), F = $("#f"), fechar = () => OBR.modal.close("futuropoke.tribunal/testemunhas");
 const nova = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
