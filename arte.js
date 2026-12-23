@@ -105,7 +105,7 @@ async function frente(k) {
   if (k.tipo === "alegacao") rot = `PONTO ${k.ponto}${k.cena ? " · CENA" : k.pesada ? " · PESADA" : ""}`;
   else if (k.tipo === "ataque") rot = k.pesada ? "ATAQUE · PESADO" : "ATAQUE";
   else if (k.forte) rot = "RETRUCA FORTE";
-  if (k.so) { const p = Array.isArray(k.so) ? `PONTOS ${k.so.join(" E ")}` : `PONTO ${k.so}`; rot = k.pesada ? `ATAQUE PESADO · ${p}` : `${rot} · ${p}`; }
+  if (k.so) { const p = Array.isArray(k.so) ? `PONTOS ${k.so.join(" E ")}` : `PONTO ${k.so}`; if (k.tipo === "arquivo") rot = "ARQUIVO"; rot = k.pesada ? `ATAQUE PESADO · ${p}` : `${rot} · ${p}`; }
   const rotTam = rot.length > 17 ? [24, 2] : [30, rot.length > 14 ? 2.5 : 4];
   const fundo = escuro
     ? `<rect width="${W}" height="${H}" fill="#111017"/><rect width="${W}" height="${H}" fill="url(#penas)"/>`
@@ -251,14 +251,14 @@ const REGRAS = {
     ["2", "#bfe3a3", "VOCÊS COBREM", "Joguem 1 Prova pra cada ícone pedido e convençam o juiz. Só o ícone igual não basta."],
     ["game-icons:return-arrow", "#ff9a8a", "NÃO CONVENCEU?", "Faltou ligar a prova à acusação: ela volta pra sua mão e você passa a vez."],
     ["3", "#ffc58a", "A ESCOLA RETRUCA", "Uma vez por Alegação, com o mesmo ícone. Aí vocês cobrem de novo, com mais 1 Prova."],
-    ["4", "#bfe3a3", "VOCÊS ATACAM", "Joguem um Ataque. Sem o ícone que ele pede, a escola perde uma Alegação."],
+    ["4", "#bfe3a3", "VOCÊS ATACAM", "Fechada a Alegação, 1 de vocês pode atacar. Sem o ícone pedido, a escola perde outra."],
     ["!", "#ff5a3c", "NINGUÉM RESPONDEU?", "O juiz perde 1 de paciência. Se ela zerar, o ponto é da escola."],
   ], pe: ["ACABARAM AS ALEGAÇÕES? PONTO DE VOCÊS", "Cada um joga 1 carta. Só repete se faltar o ícone."] },
   "guia-casas": { titulo: "As Casas", cor: "azul", linhas: [
     ["game-icons:stamper", "#ff9a8a", "ALEGAÇÃO", "A acusação que está em julgamento agora."],
     ["game-icons:scroll-unfurled", "#bfe3a3", "COBERTURA", "1 Prova por ícone pedido, e mais 1 se a escola retrucar. Prova a mais não conta."],
     ["game-icons:raven", "#ffc58a", "RETRUCA", "A resposta da escola, à cobertura ou ao Ataque de vocês."],
-    ["game-icons:magnifying-glass", "#bfe3a3", "ATAQUE", "A cobrança de vocês: a escola prova ou perde uma Alegação."],
+    ["game-icons:magnifying-glass", "#bfe3a3", "ATAQUE", "1 por rodada, entre uma Alegação e outra. A escola responde 1 vez, e ninguém cobre."],
     ["game-icons:open-folder", "#f6df96", "ABERTURA E ARQUIVO", "Provas do Miles. A que está na Abertura, qualquer um de vocês pode usar."],
     ["game-icons:oak-leaf", "#bfe3a3", "BARALHO", "Convenceu, volta a ter 3 cartas. As que dizem PONTO no rodapé saem quando ele acaba."],
   ], pe: ["DOIS ÍCONES COM OU: VALE UM DELES", "A estrela vale qualquer ícone."] },

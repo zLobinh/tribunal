@@ -27,7 +27,7 @@ export function estadoNovo(antigo = {}) {
   return {
     v: 1, base: antigo.base ?? BASE, ancora: antigo.ancora ?? null, vinc: antigo.vinc ?? {}, textos: antigo.textos ?? {},
     ponto: 0,
-    montes: { jogadores: embaralhar(ids(["defesa", "ataque"]).filter((id) => !carta(id).so)), arquivo: embaralhar(ids(["arquivo"])), alegacoes: [], escola: embaralhar(ids(["escola"]).filter((id) => !carta(id).so)), truques: embaralhar(ids(["truque"])), descJ: [], descE: [] },
+    montes: { jogadores: embaralhar(ids(["defesa", "ataque"]).filter((id) => !carta(id).so)), arquivo: embaralhar(ids(["arquivo"]).filter((id) => valeNo(carta(id), 1))), alegacoes: [], escola: embaralhar(ids(["escola"]).filter((id) => !carta(id).so)), truques: embaralhar(ids(["truque"])), descJ: [], descE: [] },
     maos, mesa: {}, cont: { placar: 0, paciencia: 3, preparo: 0 },
   };
 }
@@ -85,7 +85,7 @@ function acertarCompras(st) {
 }
 // começo do ponto n: saem as provas exclusivas dos outros pontos (inclusive das mãos) e entram as deste
 function trocarProvas(st, n) {
-  const fica = (id) => !doBaralho(id) || !carta(id).so || valeNo(carta(id), n);
+  const arq = (id) => carta(id)?.tipo === "arquivo", fica = (id) => !(doBaralho(id) || arq(id)) || valeNo(carta(id), n);
   for (const dono of Object.keys(st.maos)) st.maos[dono] = st.maos[dono].filter(fica);
   st.montes.jogadores = st.montes.jogadores.filter(fica);
   // recomeçou o ponto: as que estreiam nele voltam pro baralho. A que já foi usada num ponto anterior continua gasta
@@ -93,6 +93,9 @@ function trocarProvas(st, n) {
   const onde = new Set([...Object.values(st.montes).flat(), ...Object.values(st.maos).flat(), ...Object.keys(st.mesa)]);
   const entram = CARTAS.filter((k) => doBaralho(k.id) && valeNo(k, n) && !onde.has(k.id)).map((k) => k.id);
   st.montes.jogadores = embaralhar([...st.montes.jogadores, ...entram]);
+  // o Arquivo do Miles se refaz a cada ponto (o recesso já devolveu o que foi usado). Só falta o que alguém guardou na mão
+  const guardadas = new Set(Object.values(st.maos).flat());
+  st.montes.arquivo = embaralhar(CARTAS.filter((k) => k.tipo === "arquivo" && valeNo(k, n) && !guardadas.has(k.id)).map((k) => k.id));
   // o baralho do Vulto troca do mesmo jeito (o recesso já devolveu o descarte dele)
   const serve = (id) => carta(id)?.tipo === "escola" && valeNo(carta(id), n);
   st.maos.escola = (st.maos.escola ?? []).filter(serve);
@@ -228,6 +231,8 @@ async function vultoResponde(st) {
   };
   const ataque = naMesa.find((id) => carta(id)?.tipo === "ataque" && !st.mesa[id].respondido);
   if (ataque) {
+    // Contradição! pede a última carta da escola: se ela ainda não jogou nenhuma neste ponto, não tem o que contradizer
+    if (carta(ataque).icones.includes("ultima") && !st.ultimaE) { avisar("A escola ainda não jogou nenhuma carta neste ponto. \"Contradição!\" não vale: devolva pra mão de quem jogou.", "WARNING", "LOCAL"); return false; }
     st.mesa[ataque].respondido = true;
     const pede = carta(ataque).icones, grupos = pede.includes("ultima") ? [st.ultimaE ?? []] : pede.map((i) => [i]);
     const usa = [];

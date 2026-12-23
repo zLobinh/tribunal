@@ -1,4 +1,4 @@
-// Tribunal: as 91 cartas, 53 dos jogadores e 38 da escola (fonte: vault, 01 Campanha/Tribunal/Tribunal - Baralhos.md).
+// Tribunal: as 101 cartas, 63 dos jogadores e 38 da escola (fonte: vault, 01 Campanha/Tribunal/Tribunal - Baralhos.md).
 // tipo: defesa (jogadores) | ataque | arquivo | alegacao | escola (defesa da escola) | truque | mesa (escrita pelos jogadores)
 // icones + modo: "ou" (a carta vale UM dos ícones) ou "e" (a Alegação/Ataque pede todos).
 
@@ -70,13 +70,23 @@ export const CARTAS = [
   c("a10", "ataque", "Perguntou pros Pokémon?", ["pokemon"], "\"O senhor diz que ela não liga pros Pokémon. Qual deles reclamou?\"", { so: 3 }),
   c("a11", "ataque", "Por que só agora?", ["papel"], "\"A escola não puniu a Lyra na época. Por que quer a licença dela agora?\"", { so: 3 }),
   c("a12", "ataque", "Fria ou impulsiva?", ["testemunho"], "\"Decida, doutor. Quem é fria pensa antes. Quem é impulsiva não pensa.\"", { so: 3 }),
-  // ---------- Arquivo do Miles (6): o que só um advogado conseguiria juntar. Os fatos vêm dos documentos do laboratório e das sessões
-  c("m01", "arquivo", "A verba aprovada", ["papel", "testemunho"], "A Direção negou dinheiro pra pesquisa da Profa. Sada. Depois viu os dados e aprovou."),
-  c("m02", "arquivo", "Gerador até 2027", ["foto", "cristal"], "O laboratório ainda tem energia. Um dos monitores continua ligado, no gráfico de picos."),
-  c("m03", "arquivo", "Relatório Interno nº 1", ["papel", "cristal"], "Em 09/2017, a Profa. Sada escreveu pra Direção: os cristais atraem a energia dos Pokémon."),
-  c("m04", "arquivo", "O termo assinado", ["papel", "coracao"], "A Lyra assinou o termo que tirava a licença dela. A Teca desceu lá com ela e abriu este processo."),
-  c("m06", "arquivo", "A expulsão do Ludger", ["papel", "testemunho"], "O Clavell assinou a carta com um \"C.\" igual ao do pedido de lacre de 2018."),
+  // ---------- Arquivo do Miles (16; pelo menos 7 por ponto = Abertura + 2 por Prova do bolso): o que só um advogado conseguiria juntar. Os fatos vêm dos documentos do laboratório e das sessões
+  c("m01", "arquivo", "A verba aprovada", ["papel", "testemunho"], "A Direção negou dinheiro pra pesquisa da Profa. Sada. Depois viu os dados e aprovou.", { so: [1, 2] }),
+  c("m02", "arquivo", "Gerador até 2027", ["foto", "cristal"], "O laboratório ainda tem energia. Um dos monitores continua ligado, no gráfico de picos.", { so: [1, 2] }),
+  c("m03", "arquivo", "Relatório Interno nº 1", ["papel", "cristal"], "Em 09/2017, a Profa. Sada escreveu pra Direção: os cristais atraem a energia dos Pokémon.", { so: [1, 2] }),
+  c("m04", "arquivo", "O termo assinado", ["papel", "coracao"], "A Lyra assinou o termo que tirava a licença dela. A Teca desceu lá com ela e abriu este processo.", { so: 3 }),
+  c("m06", "arquivo", "A expulsão do Ludger", ["papel", "testemunho"], "O Clavell assinou a carta com um \"C.\" igual ao do pedido de lacre de 2018.", { so: [1, 3] }),
   c("m07", "arquivo", "A caneca sumida", ["coringa"], "Bilhete no laboratório: \"Rodrigo, devolve a minha caneca. N.D.\"", { nota: "Só vale se a mesa rir." }),
+  c("m08", "arquivo", "As 3 chaves", ["papel", "foto"], "Só 3 cartões abriam o laboratório. Em 02/2025, a Direção recolheu os três.", { so: 1 }),
+  c("m09", "arquivo", "As plantas continuam vivas", ["foto", "papel"], "A irrigação do laboratório tem temporizador, anotado em 01/2025. As plantas já tomaram as mesas.", { so: [1, 2] }),
+  c("m10", "arquivo", "Placa, lacre e proibição", ["papel", "testemunho"], "Foi o que a Profa. Sada pediu à Direção: proibir a entrada de alunos. Carimbado em 27/06/2018.", { so: [1, 2] }),
+  c("m11", "arquivo", "Professor da casa", ["papel", "testemunho"], "O Jacq dava aula de Biologia na Academia e, nas horas vagas, ajudava na pesquisa da Profa. Sada.", { so: 1 }),
+  c("m12", "arquivo", "De onde vêm os picos", ["cristal", "papel"], "Do norte, debaixo da cratera de Paldea. A energia escapa pela mesma rede de cavernas da raid.", { so: 2 }),
+  c("m13", "arquivo", "A placa que repele Tera", ["cristal", "papel"], "Em 11/2018, o laboratório da Academia já sabia fabricar uma placa que repele energia Tera.", { so: 2 }),
+  c("m14", "arquivo", "Duas fichas, mesma raid", ["papel", "coracao"], "Alexandre: os dois braços queimados, pra vida toda. Lyra: queimaduras leves. Foi ela quem segurou o Houndoom.", { so: 3 }),
+  c("m15", "arquivo", "Quem o Bronzor salvou", ["pokemon", "coracao"], "Lyra, Noah, Alexandre e mais 3 Pokémon. Todos saíram vivos da raid.", { so: [2, 3] }),
+  c("m16", "arquivo", "O Minccino voltou vivo", ["pokemon", "testemunho"], "Um Pyroar alfa pegou o Minccino do Noah. A Lyra soltou o Kilowattrel, e o Minccino escapou.", { so: 3 }),
+  c("m17", "arquivo", "A regra da licença", ["papel", "pokemon"], "Um treinador pode perder 1 Pokémon em combate. Só com 2 ele perde a licença.", { so: 3 }),
   // ---------- escola: Alegações (16). Nos pontos 1 e 2 o Vulto só precisa que a culpa NÃO seja da escola (não aponta culpado).
   // Só no ponto 3 ele acusa a Lyra. Todo texto é fala pronta pro mestre ler. Ele é advogado da LIGA: o Clavell é "meu cliente".
   // Os avisos só do mestre ficam no vault, na ficha "Avisos do mestre" (quadro.js). Nada de segredo aqui: o repositório é público.
@@ -129,12 +139,12 @@ export const CARTAS = [
 // ---------- as provas que batem de frente em cada Alegação (o ícone serve E o fato responde). As outras até cabem, mas pedem mais lábia.
 // Só serve de aviso: o botão do mestre mostra quantas estão nas mãos. A compra é sorte pura.
 export const BATE = {
-  p1a: ["j01", "j05", "j08", "j17", "j21", "j22"], p1b: ["j01", "j05", "j11", "j17", "j20", "j21", "m03", "m06"],
-  p1c: ["j04", "j07", "j08", "j16", "j22", "j23", "j36", "m02"], p1d: ["j01", "j05", "j20", "j21", "j23", "j36", "m01", "m06"],
-  p2a: ["j01", "j07", "j10", "j16", "j25"], p2b: ["j01", "j07", "j10", "j22", "j25"],
-  p2c: ["j02", "j03", "j12", "j13", "j14", "j16", "j20", "j24", "m02", "m03"], p2d: ["j02", "j03", "j12", "j13", "j14", "j15", "j18", "j24", "m03"],
-  p2e: ["j01", "j02", "j17", "j19", "j22"], p2f: ["j01", "j03", "j15", "j17", "j20", "j21", "j24", "m01", "m03"],
-  p3a: ["j18", "j27", "j32", "j35"], p3c: ["j27", "j29", "j31", "j33", "j35", "m04"], p3d: ["j19", "j29", "j30", "j31", "j33", "j34", "m04"], p3e: ["j27", "j29", "j31", "j33", "j35", "m04"],
+  p1a: ["j01", "j05", "j08", "j17", "j21", "j22", "m10"], p1b: ["j01", "j05", "j11", "j17", "j20", "j21", "m03", "m06", "m10"],
+  p1c: ["j04", "j07", "j08", "j16", "j22", "j23", "j36", "m02", "m09"], p1d: ["j01", "j05", "j20", "j21", "j23", "j36", "m01", "m06", "m08", "m10", "m11"],
+  p2a: ["j01", "j07", "j10", "j16", "j25"], p2b: ["j01", "j07", "j10", "j22", "j25", "m09"],
+  p2c: ["j02", "j03", "j12", "j13", "j14", "j16", "j20", "j24", "m02", "m03", "m12", "m13"], p2d: ["j02", "j03", "j12", "j13", "j14", "j15", "j18", "j24", "m03", "m12"],
+  p2e: ["j01", "j02", "j17", "j19", "j22", "m10"], p2f: ["j01", "j03", "j15", "j17", "j20", "j21", "j24", "m01", "m03", "m10", "m13"],
+  p3a: ["j18", "j27", "j32", "j35", "m15", "m16", "m17"], p3c: ["j27", "j29", "j31", "j33", "j35", "m04", "m14", "m15"], p3d: ["j19", "j29", "j30", "j31", "j33", "j34", "m04", "m16"], p3e: ["j27", "j29", "j31", "j33", "j35", "m04"],
 };
 export const bate = (al, id) => !!BATE[al]?.includes(id) || (carta(id)?.tipo === "mesa" && !!carta(al)?.icones.includes("coracao"));
 export const valeNo = (k, n) => !k?.so || [].concat(k.so).includes(n);
