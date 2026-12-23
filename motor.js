@@ -147,6 +147,9 @@ function perderAlegacao(st) {
 // o aviso da Alegação vem antes da testemunha que entra com ela
 function comecarAlegacao(st, id) {
   st.nAleg = (st.nAleg ?? 0) + 1; st.retrucas = 0; delete st.contra;
+  // se algum ícone do Vulto só existe no descarte dele, o descarte volta pro baralho antes da compra: perder um Ataque é azar, nunca falta de carta
+  const tem = (ids) => new Set(ids.flatMap((x) => carta(x)?.icones ?? [])), vivos = tem([...(st.maos.escola ?? []), ...st.montes.escola]), gasta = st.montes.descE.filter((x) => carta(x)?.tipo === "escola");
+  if ([...tem(gasta)].some((i) => !vivos.has(i))) { st.montes.escola = embaralhar([...st.montes.escola, ...gasta]); st.montes.descE = st.montes.descE.filter((x) => !gasta.includes(x)); }
   completar(st, "escola", "escola");
   alega(st, id); verAviso(id);
   if (carta(id).cena) { chamar(st, carta(id).depoe, "vulto"); return; }   // depoimento: quem fala é a testemunha, sem ícone
@@ -235,9 +238,13 @@ async function vultoResponde(st) {
     if (carta(ataque).icones.includes("ultima") && !st.ultimaE) { avisar("A escola ainda não jogou nenhuma carta neste ponto. \"Contradição!\" não vale: devolva pra mão de quem jogou.", "WARNING", "LOCAL"); return false; }
     st.mesa[ataque].respondido = true;
     const pede = carta(ataque).icones, grupos = pede.includes("ultima") ? [st.ultimaE ?? []] : pede.map((i) => [i]);
-    const usa = [];
-    for (const g of grupos) { const id = mao.filter((x) => !usa.includes(x) && temAlgum(carta(x).icones, g)).sort((a, b) => (carta(a).forte ? 1 : 0) - (carta(b).forte ? 1 : 0) || carta(a).icones.length - carta(b).icones.length)[0]; if (id) usa.push(id); }
-    if (usa.length < grupos.length) { const r = perderAlegacao(st); avisar(`O Vulto não tem resposta! ${r}`, "SUCCESS", "ALL", { t: "faixa", titulo: "O Vulto não tem resposta!", txt: r, lado: "rangers" }); return true; }
+    // o Ataque pesado pede 2 cartas: com menos que isso na mão, ele compra até ter 2 (senão seria impossível defender)
+    if (mao.length < grupos.length) comprar(st, "escola", "escola", grupos.length - mao.length);
+    const ordem = [...mao].sort((a, b) => (carta(a).forte ? 1 : 0) - (carta(b).forte ? 1 : 0) || carta(a).icones.length - carta(b).icones.length);
+    // tenta todas as combinações: uma carta de dois ícones não pode ser gasta no ícone errado
+    const achar = (gs, ja) => { if (!gs.length) return ja; for (const x of ordem) if (!ja.includes(x) && temAlgum(carta(x).icones, gs[0])) { const r = achar(gs.slice(1), [...ja, x]); if (r) return r; } return null; };
+    const usa = achar(grupos, []);
+    if (!usa) { const r = perderAlegacao(st); avisar(`O Vulto não tem resposta! ${r}`, "SUCCESS", "ALL", { t: "faixa", titulo: "O Vulto não tem resposta!", txt: r, lado: "rangers" }); return true; }
     for (const id of usa) await jogar(id, ataque);
     for (const id of usa) avisar(`O Vulto responde ao Ataque: ${carta(id).nome}. ${carta(id).texto}`, "WARNING", "ALL", fala(st, id, VULTO, { nota: "Ele respondeu ao Ataque." }));
     return true;

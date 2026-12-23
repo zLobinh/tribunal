@@ -7,7 +7,7 @@ export const AVISO = "futuropoke.tribunal/aviso"; // avisos pra todo mundo
 export const POPOVER_MAO = "futuropoke.tribunal/mao";
 
 // as artes desta versão da extensão (commit fixo do mapas-e-carros). O motor troca sozinho a base salva na cena.
-export const BASE = "https://raw.githubusercontent.com/zLobinh/mapas-e-carros/47c06f6dba03754ae94480606b488818a0a8447f/tribunal/v3/";
+export const BASE = "https://raw.githubusercontent.com/zLobinh/mapas-e-carros/048dddf8999b7adcb5d3164c709573f601c8ced5/tribunal/v3/";
 
 // figura de meio corpo: um nome pronto ("teca") ou { u, w, h } de uma testemunha criada pelo mestre
 export const urlFigura = (f) => (f?.u ?? `${BASE}p-${f}.webp`);

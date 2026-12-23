@@ -31,7 +31,7 @@ export const CARTAS = [
   c("j20", "defesa", "\"Lacrar o Setor 33\"", ["papel", "cristal"], "Recomendação do laboratório, em 2018. O Setor 33 é a câmara onde o Bronzor morreu.", { so: [1, 2] }),
   // --- valem nos 3 pontos: Ataque (4)
   c("a01", "ataque", "Cadê o papel?", ["papel"], "\"Se a escola fez a parte dela, mostre um documento que prove.\""),
-  c("a02", "ataque", "Mostra a foto!", ["foto"], "\"Mostre uma foto do aviso que proibia os alunos de descer.\""),
+  c("a02", "ataque", "Mostra a foto!", ["foto"], "\"Mostre uma foto do aviso que proibia os alunos de descer.\"", { so: [1, 2] }),
   c("a03", "ataque", "Quem viu?", ["testemunho"], "\"Alguém da escola estava lá embaixo? Ou o senhor está supondo?\""),
   c("a08", "ataque", "Contradição!", ["ultima"], "\"O senhor acabou de dizer o contrário!\"", { nota: "Pede o ícone da última carta da escola. Sem ele, ela perde uma Alegação." }),
   // --- só no ponto 1, Negligência (9)
